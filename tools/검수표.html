@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>「우리 집 대피계획」 문구·그림 검수표</title>
+<!-- 브라우저로 열고 인쇄(Ctrl+P, A4 가로). 문구와 그림은 공통/행동요령.js·대피계획/img 에서 바로 읽어서, 고친 뒤 다시 열면 새로 나온다. -->
+<style>
+  @page { size: A4 landscape; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { margin: 1.5rem; font: 11pt/1.5 system-ui, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #33241A; word-break: keep-all; overflow-wrap: anywhere; }
+  h1 { font-size: 17pt; margin: 0 0 .2rem; }
+  h2 { font-size: 13.5pt; margin: 1.2rem 0 .5rem; padding-bottom: .2rem; border-bottom: 2px solid #33241A; }
+  p { margin: .2rem 0; }
+  .meta { color: #5E4A3C; }
+  .how { margin: .6rem 0; padding: .5rem .8rem; border: 1px solid #9C8470; border-radius: 6px; }
+  .how ol { margin: .2rem 0 0; padding-left: 1.3rem; }
+  .box { display: inline-block; width: .95em; height: .95em; margin: 0 .2em 0 .5em; border: 1.5px solid #33241A; border-radius: 2px; vertical-align: -.12em; }
+  .box:first-child { margin-left: 0; }
+  .need { font-weight: 700; color: #A9482F; }
+  .must { display: inline-block; margin: .15rem 0 0; padding: 0 .35rem; border: 1.5px solid #A9482F; border-radius: 4px; color: #A9482F; font-weight: 700; font-size: 9.5pt; white-space: nowrap; }
+  h2 .must { margin: 0 0 0 .4rem; vertical-align: .15em; }
+  .sign { margin: 1rem 0 0; padding: .6rem .8rem; border: 1px solid #9C8470; border-radius: 6px; break-inside: avoid; }
+  .sign .blank { display: inline-block; width: 9em; border-bottom: 1px solid #33241A; }
+  .write { display: block; height: 2.2em; border-bottom: 1px solid #9C8470; }
+  /* 그림 */
+  .art { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+  .art figure { margin: 0; padding: .6rem .8rem; border: 1px solid #9C8470; border-radius: 6px; break-inside: avoid; display: grid; grid-template-columns: auto 1fr; gap: .8rem; align-items: start; }
+  .frame { position: relative; height: 62mm; aspect-ratio: var(--r); }
+  .frame img, .frame svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .frame polygon { fill: rgba(255, 255, 255, .2); stroke: #A9482F; stroke-width: 3; stroke-dasharray: 9 6; vector-effect: non-scaling-stroke; }
+  .frame .tag { position: absolute; left: 52%; top: 78%; transform: translateX(-50%); width: max-content; max-width: 95%; margin: 0; padding: .15rem .5rem; font-size: 10pt; line-height: 1.3; text-align: center; background: #fff; border: 1.5px solid #A9482F; border-radius: 6px; }
+  .frame .tag b { display: block; color: #A9482F; }
+  .missing { width: 50mm; height: 62mm; display: grid; place-items: center; border: 1.5px dashed #9C8470; color: #5E4A3C; }
+  figcaption h3 { margin: 0 0 .2rem; font-size: 12pt; }
+  /* 문구 표 */
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: .3rem .45rem; border: 1px solid #9C8470; text-align: left; vertical-align: top; }
+  th { background: #F7E3D6; white-space: nowrap; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  td ul { margin: 0; padding-left: 1.1rem; }
+  .id { display: block; font-size: 10pt; color: #5E4A3C; overflow-wrap: anywhere; }
+  .no { text-align: right; color: #5E4A3C; }
+  .done { color: #3B6D11; font-weight: 700; }
+  .sec td { background: #FBF4EA; font-weight: 700; }
+  @media print {
+    body { margin: 0; }
+    .screen-only { display: none; }
+    h2 { break-after: avoid; }
+    .page { break-before: page; }
+  }
+</style>
+</head>
+<body>
+<h1>「우리 집 대피계획」 문구·그림 검수표</h1>
+<p class="meta">안전정책과·용인소방서 검토용 · 출력한 날 <span id="today"></span> · <span id="summary"></span></p>
+<div class="how">
+  <b>보는 법</b>
+  <ol>
+    <li>그림과 문구마다 <span class="box"></span>맞음 / <span class="box"></span>고침 에 표시하고, 의견(고칠 점)을 적어 주세요.</li>
+    <li><span class="must">소방서 확인 필수</span> 표시(피난시설 그림, 아파트 ❷·❹ 상황, 피난시설 설명·쓰는 법, 지은 때 힌트)는 용인소방서에서 꼭 확인해 주세요.</li>
+    <li><span class="need">출처를 적어 주세요</span> 칸은 근거 자료(행동요령·법령 이름)를 알려 주세요.</li>
+    <li>확인이 끝난 문구는 담당자가 <code>공통/행동요령.js</code>에서 검수를 "검수 완료"로 바꿉니다. 모두 바뀌면 계획서의 "검토 전 시안" 안내가 사라집니다.</li>
+  </ol>
+  <p class="screen-only">인쇄: Ctrl+P → 용지 A4 가로.</p>
+</div>
+
+<h2>1. 피난시설 그림 4장 — 실제 모양과 맞나요? <span class="must">소방서 확인 필수</span></h2>
+<div class="art" id="art"></div>
+
+<h2 class="page">2. 안내 문구 — 내용과 출처가 맞나요?</h2>
+<table>
+  <colgroup><col style="width:3%"><col style="width:13%"><col style="width:35%"><col style="width:13%"><col style="width:12%"><col style="width:8%"><col style="width:16%"></colgroup>
+  <thead><tr><th>번호</th><th>쓰이는 곳</th><th>문구</th><th>나오는 경우</th><th>출처</th><th>검수 상태</th><th>의견(고칠 점)</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<p class="sign">확인한 곳 <span class="box"></span>안전정책과 <span class="box"></span>용인소방서 · 확인한 날 <span class="blank"></span> · 확인한 분 <span class="blank"></span></p>
+
+<script src="../공통/우리시-설정.js"></script>
+<script src="../공통/행동요령.js"></script>
+<script src="../대피계획/계획.js"></script>
+<script>
+(function () {
+  'use strict';
+  const P = window.대피계획;
+  const items = (window.행동요령 && window.행동요령.항목) || {};
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const BOXES = '<span class="box"></span>맞음<br><span class="box"></span>고침';
+
+  // 그림마다 봐 줄 점
+  const ASK = {
+    대피공간: '발코니 끝의 작은 방, 두꺼운 철문(방화문), 바깥 창. 실제 대피공간과 모양이 비슷한가요? 방 안을 비워 둔 모습으로 그렸어요.',
+    경량칸막이: '점선 안 판이 옆집과 나누는 얇은 판벽(경량칸막이)이에요. 문처럼 보이지 않게 점선과 이름표를 얹었어요. 모양과 이름표 문구가 맞나요?',
+    하향식피난구: '위층 발코니 바닥의 네모난 뚜껑과 아래층으로 내려가는 사다리, 아래층 천장 덮개. 실제와 비슷한가요?',
+    완강기: '창가 벽의 지지대, 둥근 몸체(조속기), 벨트, 보관함. 그림에는 벨트가 1개만 보여요(실제는 줄 양 끝에 하나씩). 이대로 써도 될까요?'
+  };
+  document.getElementById('art').innerHTML = P.FACILITIES.map(n => {
+    const [w, h] = P.ART[n], mark = P.ART_MARK[n];
+    const tag = mark ? (P.screenText('화면.그림표.' + n).split(' — ')) : [];
+    return `<figure>
+      <div class="frame" style="--r:${w / h}">
+        <img src="../대피계획/img/${esc(n)}.webp" alt="${esc(P.FACILITY_LABEL[n])} 그림" onerror="this.parentNode.outerHTML='<div class=missing>그림 없음</div>'">
+        ${mark ? `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><polygon points="${mark}"/></svg>` : ''}
+        ${tag[0] ? `<p class="tag"><b>${esc(tag[0])}</b>${esc(tag[1] || '')}</p>` : ''}
+      </div>
+      <figcaption>
+        <h3>${esc(P.FACILITY_LABEL[n])}</h3>
+        <p>${esc(ASK[n])}</p>
+        <p><span class="box"></span>이대로 써도 됨 <span class="box"></span>고쳐야 함</p>
+        <p>고칠 점</p><span class="write"></span><span class="write"></span>
+      </figcaption>
+    </figure>`;
+  }).join('');
+
+  // 문구 표
+  const PLACE = [
+    ['화면.그림표.', '질문 화면 · 그림 이름표'], ['화면.시설.', '질문 화면 · 피난시설 설명'], ['화면.힌트.', '질문 화면 · 지은 때 참고'],
+    ['화면.', '질문 화면'], ['불.아파트.', '계획서 · 불이 나면(아파트)'], ['시설사용.', '계획서 · 피난시설 쓰는 법'],
+    ['불.주택.', '계획서 · 불이 나면(빌라·단독)'], ['지진', '계획서 · 지진이 나면'], ['할일.', '계획서 · 이번 주 할 일'],
+    ['요약.', '폰 요약 그림 · 불이 나면 먼저']
+  ];
+  const KEY = { 집: '집', 지은때: '지은 때', 카드: '질문 카드', 시설있음: '피난시설 하나라도 있음', 시설모름: '모르는 피난시설 있음',
+    소화기: '소화기', 소화기위치: '소화기 위치', 감지기: '감지기', 옥상표시: '옥상 대피로 표시' };
+  const VAL = { '1992전': '1992년 전', '1992-2005': '1992~2005년', '2005후': '2005년 뒤', 단독: '단독주택', 그밖: '상가주택 등', true: '예', false: '아니요' };
+  const when = c => !c ? '늘' : Object.keys(c).map(k =>
+    `${esc(KEY[k] || P.FACILITY_LABEL[k] || k)}: ${[].concat(c[k]).map(v => esc(VAL[v] || P.FACILITY_LABEL[v] || v)).join('·')}`).join('<br>');
+  const place = id => (PLACE.find(([p]) => id.startsWith(p)) || ['', '기타'])[1];
+  // 요청서: ❷·❹ 문구, 피난시설 설명(쓰는 법·그림 이름표 포함), 지은 때 힌트는 용인소방서 확인 필수
+  const MUST = ['불.아파트.상황2', '불.아파트.상황4', '시설사용.', '화면.시설.', '화면.그림표.', '화면.힌트.', '화면.무렵'];
+  const must = id => MUST.some(p => id.startsWith(p));
+
+  let n = 0, last = '', need = 0, done = 0, musts = 0;
+  const ids = Object.keys(items);
+  document.getElementById('rows').innerHTML = ids.map(id => {
+    const x = items[id] || {}, where = place(id);
+    const head = where !== last ? `<tr class="sec"><td colspan="7">${esc(where)}</td></tr>` : '';
+    last = where;
+    const lines = Array.isArray(x.줄) ? x.줄 : [];
+    const src = x.출처 && x.출처 !== '검수 필요' ? esc(x.출처) : (need++, '<span class="need">출처를 적어 주세요</span>');
+    if (x.검수 === '검수 완료') done++;
+    if (must(id)) musts++;
+    return head + `<tr>
+      <td class="no">${++n}</td>
+      <td>${esc(where.split(' · ').pop())}<span class="id">${esc(id)}</span>${must(id) ? '<span class="must">소방서 확인 필수</span>' : ''}</td>
+      <td>${x.제목 ? `<b>${esc(x.제목)}</b>` : ''}${lines.length ? `<ul>${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : '<i>(제목만)</i>'}</td>
+      <td>${when(x.조건)}</td>
+      <td>${src}</td>
+      <td>${x.검수 === '검수 완료' ? '<span class="done">검수 완료</span>' : `검수 전<br>${BOXES}`}</td>
+      <td></td>
+    </tr>`;
+  }).join('');
+
+  const d = new Date();
+  document.getElementById('today').textContent = `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
+  document.getElementById('summary').textContent = `그림 4장 · 문구 ${ids.length}개 (소방서 확인 필수 ${musts}개 · 출처 확인 필요 ${need}개 · 검수 완료 ${done}개)`;
+})();
+</script>
+</body>
+</html>
