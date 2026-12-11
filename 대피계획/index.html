@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우리 집 대피계획</title>
+<meta name="description" content="질문에 답하면 우리 가족 맞춤 대피계획서 한 장이 나와요. 입력한 내용은 저장하지도 보내지도 않아요.">
+<meta name="theme-color" content="#FBF4EA">
+<script>try{if(localStorage.getItem('대피계획.글씨크게')==='1')document.documentElement.classList.add('big')}catch(e){}</script>
+<script>/* 기기 점검: 주소 끝에 ?점검 을 붙여 열면 맨 아래에 '점검 중'이 나오고, 스크립트 오류가 나면 알림 창을 띄운다(폰에는 콘솔이 없어서). 어디로도 보내지 않음 */
+if(new URLSearchParams(location.search).has('점검')){onerror=function(m,s,l){alert('오류: '+m+' ('+String(s).split('/').pop()+' '+l+'줄)')};onunhandledrejection=function(e){alert('오류: '+e.reason)};addEventListener('DOMContentLoaded',function(){document.querySelector('.credit').textContent+=' · 점검 중'})}</script>
+<link rel="stylesheet" href="../공통/색.css?v=0.6">
+<link rel="stylesheet" href="대피계획.css?v=0.6">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="우리 집 대피계획">
+<meta property="og:title" content="우리 가족 대피계획, 5분이면 만들어요">
+<meta property="og:description" content="질문에 답하면 우리 가족 맞춤 대피계획서 한 장이 나와요. 설치·가입 없이, 입력한 내용은 저장하지도 보내지도 않아요.">
+<meta property="og:url" content="https://mgy800712-bot.github.io/anjeon-haeyong/%EB%8C%80%ED%94%BC%EA%B3%84%ED%9A%8D/">
+<meta property="og:image" content="https://mgy800712-bot.github.io/anjeon-haeyong/%EB%8C%80%ED%94%BC%EA%B3%84%ED%9A%8D/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="아파트 단지 앞에서 대피계획을 함께 보는 가족 그림">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-row">
+    <button type="button" id="back" class="top-btn" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>이전</button>
+    <button type="button" id="big" class="top-btn" aria-pressed="false">글씨 크게</button>
+  </div>
+  <div id="progress-wrap" class="progress" hidden>
+    <progress id="progress" max="1" value="0" aria-label="질문 진행"></progress>
+    <span id="progress-text" aria-hidden="true"></span>
+  </div>
+</header>
+<main id="screen" class="screen"></main>
+<footer class="credit">그림: AI(Gemini)로 제작</footer>
+<div id="idle" class="idle no-print" hidden>
+  <p><b><span id="idle-sec">20</span>초 뒤</b> 처음 화면으로 돌아가요. 입력한 내용은 지워져요.</p>
+  <button type="button" id="idle-keep" class="primary">계속하기</button>
+</div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<noscript><p class="noscript">이 도구는 자바스크립트가 켜져 있어야 동작해요.</p></noscript>
+<script src="../공통/우리시-설정.js?v=0.6"></script>
+<script src="../공통/행동요령.js?v=0.6"></script>
+<script src="계획.js?v=0.6"></script>
+<script src="화면.js?v=0.6"></script>
+</body>
+</html>
