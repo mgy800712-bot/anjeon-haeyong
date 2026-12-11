@@ -4,7 +4,7 @@
   'use strict';
 
   const P = window.대피계획;
-  const VERSION = '0.6';
+  const VERSION = '0.6.1';
   const KINSHIP = ['나', '엄마', '아빠', '할머니', '할아버지', '아이', '아기', '반려동물'];
   const MAX_FAMILY = 10;
   const BIG_KEY = '대피계획.글씨크게';
