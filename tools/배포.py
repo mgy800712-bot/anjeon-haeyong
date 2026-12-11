@@ -2,9 +2,12 @@
 #   1) 교육용 zip — 찾아가는 안전교육(강사 노트북)·행사 부스용. 인터넷 없이 동작하고, 바깥 주소가 0개인지 검사한다.
 #      설정 파일의 바깥 주소(대피소 찾기·게임 주소)는 비운다. 압축을 풀어 '우리 집 대피계획 열기.html'을 더블클릭.
 #   2) 웹판 — 대피계획/index.html 에 카톡 미리보기(og) 태그, 미리보기 그림 img/og.jpg(시작 그림을 1200×630으로 자름)
+#      웹판 첫 주소(index.html)는 대피계획/ 으로 넘긴다. 주소(WEB)가 있으면 포스터 QR(배포/포스터 QR.png·svg)도 만든다.
 #   3) 검수표 PDF — tools/검수표.html 을 엣지(없으면 크롬)로 A4 가로 PDF로 (안전정책과·용인소방서에 보낼 것)
+#   py -3 tools/배포.py --올리기  → 위를 만든 뒤 배포/웹판 을 GitHub 의 gh-pages 가지에 올린다(=웹판 갱신, 공개됨).
 # 결과는 저장소 안 배포/ (git에 넣지 않음). node tools/인쇄시험.js 가 배포/교육용 을 인터넷을 끊고 열어 본다.
 import html
+import os
 import re
 import shutil
 import subprocess
@@ -20,9 +23,9 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / '배포'
 
-# 웹판 주소: 정해지면 여기에 (끝에 / 포함, 예: 'https://아이디.github.io/저장소/').
-# 비어 있으면 og 그림·주소 태그는 뺀다(카톡은 og:image 를 절대 주소로만 읽음). 포스터 QR도 주소가 정해진 뒤에 만든다.
-WEB = ''
+# 웹판 주소(끝에 / 포함). GitHub Pages: 저장소 mgy800712-bot/anjeon-haeyong 의 gh-pages 가지.
+# 비우면 og 그림·주소 태그와 포스터 QR을 빼고 만든다(카톡은 og:image 를 절대 주소로만 읽음).
+WEB = 'https://mgy800712-bot.github.io/anjeon-haeyong/'
 
 VERSION = re.search(r"const VERSION = '([^']+)'", (ROOT / '대피계획/화면.js').read_text(encoding='utf-8')).group(1)
 EDU_NAME = f'우리 집 대피계획 (교육용) v{VERSION}'
@@ -81,9 +84,7 @@ def edu_patch(f, s):
     return s
 
 
-def web_patch(f, s):
-    if f != '대피계획/index.html':
-        return s
+def og_meta():
     tags = [('og:type', 'website'), ('og:locale', 'ko_KR'), ('og:site_name', '우리 집 대피계획'),
             ('og:title', '우리 가족 대피계획, 5분이면 만들어요'),
             ('og:description', '질문에 답하면 우리 가족 맞춤 대피계획서 한 장이 나와요. 설치·가입 없이, 입력한 내용은 저장하지도 보내지도 않아요.')]
@@ -91,9 +92,14 @@ def web_patch(f, s):
         page = quote(WEB + '대피계획/', safe=':/%')
         tags += [('og:url', page), ('og:image', page + 'img/og.jpg'), ('og:image:width', '1200'), ('og:image:height', '630'),
                  ('og:image:alt', '아파트 단지 앞에서 대피계획을 함께 보는 가족 그림')]
-    meta = ''.join(f'<meta property="{k}" content="{html.escape(v)}">\n' for k, v in tags)
+    return ''.join(f'<meta property="{k}" content="{html.escape(v)}">\n' for k, v in tags)
+
+
+def web_patch(f, s):
+    if f != '대피계획/index.html':
+        return s
     assert s.count('</head>') == 1
-    return s.replace('</head>', meta + '</head>')
+    return s.replace('</head>', og_meta() + '</head>')
 
 
 def og_image(dst):
@@ -102,6 +108,41 @@ def og_image(dst):
     h = round(im.width * 630 / 1200)
     top = round((im.height - h) * 0.75)
     im.crop((0, top, im.width, top + h)).resize((1200, 630), Image.LANCZOS).save(dst, quality=85, optimize=True, progressive=True)
+
+
+def poster_qr():
+    import qrcode, qrcode.image.svg   # 주소가 정해졌을 때만 필요(pip: qrcode)
+    q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_Q, box_size=24, border=4)   # 긁혀도 읽히게 Q
+    q.add_data(WEB)
+    q.make(fit=True)
+    png = q.make_image(fill_color='black', back_color='white')
+    png.save(OUT / '포스터 QR.png')
+    q.make_image(image_factory=qrcode.image.svg.SvgPathImage).save(str(OUT / '포스터 QR.svg'))   # 인쇄는 svg가 깨끗함
+    return f'{WEB} → 배포/포스터 QR.png({png.size[0]}px)·svg'
+
+
+def publish(web):
+    """배포/웹판 을 origin 의 gh-pages 가지에 올린다(GitHub Pages 가 보여 주는 가지). 작업 중인 가지·파일은 건드리지 않는다."""
+    env = {**os.environ, 'GIT_INDEX_FILE': str(ROOT / '.git/pages-index')}
+
+    def git(*a, check=True):
+        r = subprocess.run(['git', f'--git-dir={ROOT / ".git"}', f'--work-tree={web}', *a], cwd=web, env=env,
+                           capture_output=True, text=True, encoding='utf-8')
+        if check and r.returncode:
+            raise SystemExit(f'git {a[0]} 실패: {r.stderr.strip()}')
+        return r.stdout.strip()
+
+    Path(env['GIT_INDEX_FILE']).unlink(missing_ok=True)
+    git('add', '-A')
+    tree = git('write-tree')
+    parent = git('rev-parse', '-q', '--verify', 'refs/heads/gh-pages^{commit}', check=False)
+    if parent and git('rev-parse', parent + '^{tree}') == tree:
+        return '바뀐 것이 없어 올리지 않음'
+    commit = git('commit-tree', tree, *(['-p', parent] if parent else []), '-m',
+                 f'웹판 v{VERSION} (tools/배포.py --올리기)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>')
+    git('update-ref', 'refs/heads/gh-pages', commit)
+    git('push', 'origin', 'gh-pages')
+    return f'gh-pages {commit[:7]} → {WEB} (GitHub가 1~2분 뒤 바꿈)'
 
 
 def review_pdf():
@@ -157,13 +198,25 @@ def main():
     web = OUT / '웹판'
     build(web, web_patch)
     og_image(web / '대피계획/img/og.jpg')
+    # 첫 주소(QR이 가리키는 곳)는 대피계획/ 으로 넘기고, 카톡이 이 주소를 읽어도 미리보기가 나오게 og 태그를 같이 둔다
+    (web / 'index.html').write_text(OPENER.format(title='우리 집 대피계획', url='대피계획/').replace('</head>', og_meta() + '</head>'), encoding='utf-8')
+    (web / '.nojekyll').write_text('')   # GitHub Pages 가 파일을 가공하지 않게
     print(f'웹판: {web.relative_to(ROOT)} · og 미리보기 그림 1200×630 ({(web / "대피계획/img/og.jpg").stat().st_size // 1024}KB) · '
           + (f'주소 {WEB}' if WEB else '주소가 아직 없어 og 그림·주소 태그는 뺌 (tools/배포.py 의 WEB)'))
+    for old in OUT.glob('포스터 QR.*'):
+        old.unlink()
+    if WEB:
+        print('포스터 QR:', poster_qr())
 
     # 3) 검수표 PDF
     for old in OUT.glob('검수표 v*.pdf'):
         old.unlink()
     print('검수표:', review_pdf())
+
+    if '--올리기' in sys.argv[1:]:
+        if not WEB:
+            raise SystemExit('WEB 주소가 비어 있어 올리지 않았어요.')
+        print('웹판 올리기:', publish(web))
 
 
 if __name__ == '__main__':
