@@ -9,8 +9,8 @@
 <script>try{if(localStorage.getItem('대피계획.글씨크게')==='1')document.documentElement.classList.add('big')}catch(e){}</script>
 <script>/* 기기 점검: 주소 끝에 ?점검 을 붙여 열면 맨 아래에 '점검 중'이 나오고, 스크립트 오류가 나면 알림 창을 띄운다(폰에는 콘솔이 없어서). 어디로도 보내지 않음 */
 if(new URLSearchParams(location.search).has('점검')){onerror=function(m,s,l){alert('오류: '+m+' ('+String(s).split('/').pop()+' '+l+'줄)')};onunhandledrejection=function(e){alert('오류: '+e.reason)};addEventListener('DOMContentLoaded',function(){document.querySelector('.credit').textContent+=' · 점검 중'})}</script>
-<link rel="stylesheet" href="../공통/색.css?v=0.6">
-<link rel="stylesheet" href="대피계획.css?v=0.6">
+<link rel="stylesheet" href="../공통/색.css?v=0.6.1">
+<link rel="stylesheet" href="대피계획.css?v=0.6.1">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:site_name" content="우리 집 대피계획">
@@ -41,9 +41,9 @@ if(new URLSearchParams(location.search).has('점검')){onerror=function(m,s,l){a
 </div>
 <p id="live" class="sr-only" aria-live="polite"></p>
 <noscript><p class="noscript">이 도구는 자바스크립트가 켜져 있어야 동작해요.</p></noscript>
-<script src="../공통/우리시-설정.js?v=0.6"></script>
-<script src="../공통/행동요령.js?v=0.6"></script>
-<script src="계획.js?v=0.6"></script>
-<script src="화면.js?v=0.6"></script>
+<script src="../공통/우리시-설정.js?v=0.6.1"></script>
+<script src="../공통/행동요령.js?v=0.6.1"></script>
+<script src="계획.js?v=0.6.1"></script>
+<script src="화면.js?v=0.6.1"></script>
 </body>
 </html>
