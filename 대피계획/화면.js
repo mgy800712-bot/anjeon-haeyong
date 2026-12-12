@@ -4,8 +4,12 @@
   'use strict';
 
   const P = window.대피계획;
-  const VERSION = '0.6.1';
-  const KINSHIP = ['나', '엄마', '아빠', '할머니', '할아버지', '아이', '아기', '반려동물'];
+  const VERSION = '0.7';
+  const KINSHIP = ['나', '엄마', '아빠', '할머니', '할아버지', '아이', '아기', '반려동물'];   // 그림: img/가족-○○
+  // 위 진행 막대의 5단계 (화면 이름 앞부분으로 찾음). 단독주택은 피난시설 단계를 건너뛴다
+  const STAGES = [['우리 집', ['집', '층']], ['피난시설', ['시설', '옥상']], ['소방시설', ['소화기', '감지기']], ['가족', ['가족']], ['만날 곳', ['만남']]];
+  // 만날 곳 그림 카드: 누르면 칸에 이름이 들어가고 고쳐 쓸 수 있다. 지진은 건물에서 떨어진 넓은 곳만
+  const PLACE_ART = { 놀이터: '장소-놀이터', '단지 정문 앞': '장소-정문', 공원: '장소-공원', '학교 운동장': '장소-학교운동장' };
   const MAX_FAMILY = 10;
   const BIG_KEY = '대피계획.글씨크게';
   // 행사 모드: 주소 끝에 ?행사 를 붙여 연다(예: index.html?행사). 설정 파일로 켜면 웹판을 쓰는 모든 시민에게
@@ -14,12 +18,24 @@
 
   const $ = id => document.getElementById(id);
   const main = $('screen'), backBtn = $('back'), bigBtn = $('big'), live = $('live');
-  const progressWrap = $('progress-wrap'), progress = $('progress'), progressText = $('progress-text');
+  const progressWrap = $('progress-wrap'), stagesEl = $('stages'), progressText = $('progress-text');
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const TICK = '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12.5l4 4L18 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const PLUS = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
   const LOCK = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+  const ico = d => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const FLAME = ico('M12 3c1 3.5 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2.6 1.4-4.2 2.6-5.3 0 2 .9 3.2 2.1 3.2 0-3.1-1.2-5.6.3-8.4z');
+  const PIN = ico('M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.3a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6z');
+  const PHONE = ico('M7 3.5h3l1.5 4.2-2.1 1.5a11.5 11.5 0 0 0 5.4 5.4l1.5-2.1 4.2 1.5v3a2 2 0 0 1-2.1 2A16.5 16.5 0 0 1 5 5.6a2 2 0 0 1 2-2.1z');
+  // 있어요·없어요·모르겠어요 단추의 큰 기호(○ ✕ ?): 고르면 기호가 칠해져 색이 아니라 모양으로도 보인다
+  const SYM = {
+    있어요: '<svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="3"/></svg>',
+    없어요: '<svg viewBox="0 0 24 24" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+    모르겠어요: '<svg viewBox="0 0 24 24" focusable="false"><path d="M8.8 9.2a3.3 3.3 0 1 1 4.6 3c-.9.4-1.4 1.1-1.4 2v.8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="19" r="1.7" fill="currentColor"/></svg>'
+  };
+  // 그림 칸(카드 위 그림). 파일이 없으면 칸째 지워져 글자만 남는다(loadImage)
+  const pic = (name, cls) => `<span class="pic${cls ? ' ' + cls : ''}"><img data-src="img/${esc(name)}" alt=""></span>`;
 
   let S, pushed = 0;
 
@@ -35,7 +51,7 @@
     const a = S.a, list = ['시작', '집', '층'];
     if (['아파트', '빌라', '그밖'].includes(a.집)) P.FACILITIES.forEach(n => list.push('시설:' + n));
     if (a.집 === '아파트' && P.settings.옥상대피로질문) list.push('옥상');
-    return list.concat(['소화기', '감지기', '가족', '만남', '결과']);
+    return list.concat(['소화기', '감지기', '가족', '만남:불', '만남:지진', '결과']);
   }
 
   const getAns = k => { const p = k.split('.'); return p.length > 1 ? S.a[p[0]][p[1]] : S.a[k]; };
@@ -59,13 +75,21 @@
       `<img data-src="img/${esc(n)}" alt="${esc(label)} 그림" width="${w}" height="${h}">${mark}</div>${tag}</figure>`;
   }
 
+  // 고르는 단추. opt.art: 그림 카드 · opt.sym: 큰 기호 단추(○ ✕ ?) · opt.next: 고르면 바로 다음 화면
   function choice(k, v, label, opt) {
     opt = opt || {};
-    return `<button type="button" class="choice" data-do="set" data-k="${esc(k)}" data-v="${esc(v)}"${opt.next ? ' data-next="1"' : ''}` +
-      ` data-key="${esc(k + '=' + v)}" aria-pressed="${getAns(k) === v}">${TICK}<span>${esc(label)}${opt.sub ? `<small>${esc(opt.sub)}</small>` : ''}</span></button>`;
+    const text = `<span>${esc(label)}${opt.sub ? `<small>${esc(opt.sub)}</small>` : ''}</span>`;
+    const body = opt.sym ? `<span class="sym" aria-hidden="true">${SYM[opt.sym]}</span>${text}`
+      : opt.art ? `${pic(opt.art)}<span class="row">${TICK}${text}</span>` : TICK + text;
+    return `<button type="button" class="choice${opt.sym ? ' tile' : opt.art ? ' card' : ''}" data-do="${opt.act || 'set'}" data-k="${esc(k)}" data-v="${esc(v)}"${opt.next ? ' data-next="1"' : ''}` +
+      ` data-key="${esc(k + '=' + v)}" aria-pressed="${getAns(k) === v}">${body}</button>`;
   }
   const choicesQ = (k, vs, cls, labelId, next) =>
     `<div class="choices ${cls}" role="group" aria-labelledby="${labelId}">${vs.map(v => choice(k, v, v, { next: next !== false })).join('')}</div>`;
+  const tilesQ = (k, vs, labelId) =>
+    `<div class="choices tiles" role="group" aria-labelledby="${labelId}">${vs.map(v => choice(k, v, v, { next: true, sym: v })).join('')}</div>`;
+  // 소화기·감지기 그림 (없으면 자리째 지움)
+  const objArt = (name, alt) => `<figure class="obj-art"><img data-src="img/${esc(name)}" alt="${esc(alt)}"></figure>`;
   const nextBtn = (label, show) => (show === false ? '' : `<button type="button" class="primary" data-do="next" data-key="next">${esc(label || '다음')}</button>`);
   const note = (title, text) => (text ? `<div class="note" role="note"><strong>${esc(title)}</strong><p>${esc(text)}</p></div>` : '');
   const chip = (act, v, label, full) =>
@@ -77,7 +101,7 @@
     const pill = (v, label) => `<button type="button" class="pill" data-do="helper" data-id="${esc(m.id)}" data-v="${esc(v)}"` +
       ` data-key="${esc('helper=' + m.id + '=' + v)}" aria-pressed="${m.돕는이 === v}">${TICK}${esc(label)}</button>`;
     return `<li class="member">
-      <div class="member-head"><strong>${esc(name)}</strong>
+      <div class="member-head">${KINSHIP.includes(m.호칭) ? pic('가족-' + m.호칭, 'face sm') : ''}<strong>${esc(name)}</strong>
         <button type="button" class="link-btn" data-do="remove" data-id="${esc(m.id)}" data-key="${esc('remove=' + m.id)}">빼기<span class="sr-only"> (${esc(name)})</span></button></div>
       ${m.동물 ? '' : `<label class="check"><input type="checkbox" data-do="need" data-id="${esc(m.id)}" data-key="${esc('need=' + m.id)}"${m.도움 ? ' checked' : ''}><span>대피할 때 도움이 필요해요</span></label>`}
       ${m.동물 || m.도움 ? `<fieldset class="helpers"><legend>${m.동물 ? '누가 데리고 나가요?' : '누가 도와요?'}</legend>
@@ -130,12 +154,14 @@
   }
   P.planHtml = planHtml;   // tools/인쇄시험.js 가 모든 답의 조합으로 계획서를 만들어 A4에 재어 본다
 
+  // 불이 나면 먼저 할 일 한 줄 (집 종류에 맞는 하나) — 결과 화면 맨 위 카드와 폰 요약 그림에 같이 쓴다
+  const firstId = () => ['요약.첫행동.아파트', '요약.첫행동.주택'].find(k => P.screenText(k, S.a));
+
   /* ── 폰 요약 그림 1080x1920: 불이 나면 먼저 할 일 한 줄 · 만나는 곳 · 119 를 사진첩에서 보기 좋게 큰 글씨로.
      글자와 도형만 그려서 file:// 로 열어도 저장된다. 돌려주는 것: { url, alt } ── */
   function summary(p) {
     const W = 1080, H = 1920, X = 64, IN = 52, TOP = 270, BOTTOM = H - 500, GAP = 36;
-    const id = ['요약.첫행동.아파트', '요약.첫행동.주택'].find(k => P.screenText(k, S.a));   // 집 종류에 맞는 하나
-    const first = id ? P.screenText(id, S.a) : '';
+    const id = firstId(), first = id ? P.screenText(id, S.a) : '';
     const pending = p.reviewPending || !id || P.texts.items[id].검수 !== '검수 완료';
     const cv = document.createElement('canvas'), g = cv.getContext('2d');
     cv.width = W; cv.height = H;
@@ -239,11 +265,12 @@
 
     집() {
       return `<h1 id="q" tabindex="-1">우리 집은 어떤 집이에요?</h1>
-        <div class="choices" role="group" aria-labelledby="q">
-          ${choice('집', '아파트', '아파트', { next: 1 })}
-          ${choice('집', '빌라', '빌라', { next: 1, sub: '연립·다세대' })}
-          ${choice('집', '단독', '단독주택', { next: 1, sub: '다가구 포함' })}
-          ${choice('집', '그밖', '그 밖', { next: 1, sub: '상가주택 등' })}
+        <p class="help">고르면 바로 다음 질문으로 넘어가요.</p>
+        <div class="choices cards" role="group" aria-labelledby="q">
+          ${choice('집', '아파트', '아파트', { next: 1, art: '집-아파트' })}
+          ${choice('집', '빌라', '빌라', { next: 1, sub: '연립·다세대', art: '집-빌라' })}
+          ${choice('집', '단독', '단독주택', { next: 1, sub: '다가구 포함', art: '집-단독' })}
+          ${choice('집', '그밖', '그 밖', { next: 1, sub: '상가주택 등', art: '집-그밖' })}
         </div>
         ${nextBtn('다음', !!S.a.집)}`;
     },
@@ -267,21 +294,24 @@
     },
 
     시설(n) {
+      // 그림 → 답 단추가 스크롤 없이 한 화면에. 설명·참고는 '○○이 뭐예요?'를 눌러 펼친다
       const label = P.FACILITY_LABEL[n], desc = P.screenItem('화면.시설.' + n, S.a).lines;
       return `<p class="kicker">우리 집 피난시설 찾기 · ${P.FACILITIES.indexOf(n) + 1} / ${P.FACILITIES.length}</p>
         <h1 id="q" tabindex="-1">우리 집에 ${esc(P.subj(label))} 있나요?</h1>
         ${facArt(n, label)}
-        ${desc.length ? `<div class="card"><p>${desc.map(esc).join('<br>')}</p></div>` : ''}
-        ${note('참고', P.hints(S.a, n).join(' '))}
-        <p class="help">발코니와 창가를 직접 살펴보세요.</p>
-        ${choicesQ('시설.' + n, ['있어요', '없어요', '모르겠어요'], 'three', 'q')}
+        <details class="more"><summary>${esc(P.subj(label))} 뭐예요?</summary>
+          ${desc.length ? `<div class="card"><p>${desc.map(esc).join('<br>')}</p></div>` : ''}
+          ${note('참고', P.hints(S.a, n).join(' '))}
+          <p class="help">발코니와 창가를 직접 살펴보세요.</p>
+        </details>
+        ${tilesQ('시설.' + n, ['있어요', '없어요', '모르겠어요'], 'q')}
         ${nextBtn('다음', !!S.a.시설[n])}`;
     },
 
     옥상() {
       return `<h1 id="q" tabindex="-1">계단에 '옥상 대피로' 표시가 있나요?</h1>
         <p class="help">계단 벽에 옥상으로 가는 길을 알려 주는 표시가 있는지 떠올려 보세요.</p>
-        ${choicesQ('옥상표시', ['있어요', '없어요', '모르겠어요'], 'three', 'q')}
+        ${tilesQ('옥상표시', ['있어요', '없어요', '모르겠어요'], 'q')}
         ${nextBtn('다음', !!S.a.옥상표시)}`;
     },
 
@@ -289,27 +319,35 @@
       const a = S.a;
       const tip = P.screenText('화면.소방시설.주택', a) || P.screenText('화면.소방시설.아파트', a);
       return `<h1 id="q" tabindex="-1">우리 집에 소화기가 있나요?</h1>
-        ${note('알아 두세요', tip)}
-        <div class="choices two" role="group" aria-labelledby="q">${choice('소화기', '있어요', '있어요')}${choice('소화기', '없어요', '없어요', { next: 1 })}</div>
+        ${objArt('소화기', '소화기 그림')}
+        <div class="choices tiles" role="group" aria-labelledby="q">${choice('소화기', '있어요', '있어요', { sym: '있어요' })}${choice('소화기', '없어요', '없어요', { next: 1, sym: '없어요' })}</div>
         ${a.소화기 === '있어요' ? `<section class="sub"><h2 id="q2" tabindex="-1">소화기는 어디에 있어요?</h2>
           ${choicesQ('소화기위치', ['현관', '주방', '거실', '모름'], 'two', 'q2')}</section>` : ''}
+        ${note('알아 두세요', tip)}
         ${nextBtn('다음', a.소화기 === '없어요' || (a.소화기 === '있어요' && !!a.소화기위치))}`;
     },
 
     감지기() {
       const a = S.a, desc = P.screenText('화면.감지기설명', a);
       return `<h1 id="q" tabindex="-1">천장에 화재감지기가 있나요?</h1>
+        ${objArt('화재감지기', '천장의 화재감지기 그림')}
         ${desc ? `<p class="help">${esc(desc)}</p>` : ''}
+        ${tilesQ('감지기', ['있어요', '없어요', '모르겠어요'], 'q')}
         ${note('알아 두세요', P.screenText('화면.소방시설.주택', a))}
-        ${choicesQ('감지기', ['있어요', '없어요', '모르겠어요'], 'three', 'q')}
         ${nextBtn('다음', !!a.감지기)}`;
     },
 
     가족() {
       const list = S.a.가족, names = P.displayNames(list), full = list.length >= MAX_FAMILY;
+      // 얼굴 그림 카드. 같은 호칭을 여러 번 더할 수 있어 더한 수를 이름 밑에 보여 준다
+      const fam = k => {
+        const n = list.filter(m => m.호칭 === k).length;
+        return `<button type="button" class="chip fam" data-do="add" data-v="${esc(k)}" data-key="${esc('add=' + k)}"${full ? ' aria-disabled="true"' : ''}>` +
+          `${pic('가족-' + k, 'face')}<span>${esc(k)}</span>${n ? `<span class="count">${n}명</span>` : ''}</button>`;
+      };
       return `<h1 id="q" tabindex="-1">우리 가족은 누구예요?</h1>
         <p class="help">같이 사는 사람을 눌러 더하세요. 이름 대신 호칭을 써요.</p>
-        <div class="chips" role="group" aria-labelledby="q">${KINSHIP.map(k => chip('add', k, k, full)).join('')}${chip('custom', '', '직접 입력', full)}</div>
+        <div class="fam-cards" role="group" aria-labelledby="q">${KINSHIP.map(fam).join('')}${chip('custom', '', '직접 입력', full).replace('class="chip"', 'class="chip fam"')}</div>
         ${S.custom ? `<div class="custom">
           <label for="custom-name">직접 입력할 호칭</label>
           <div class="custom-row">
@@ -325,24 +363,37 @@
         ${nextBtn()}`;
     },
 
-    만남() {
-      const a = S.a, url = P.settings.대피소찾기주소, tip = P.screenText('화면.만남.지진', a);
-      return `<h1 id="q" tabindex="-1">가족이 만날 곳을 정해요</h1>
-        <p class="help">밖으로 나온 뒤 가족이 모일 곳이에요. 비워 두면 계획서에 손으로 적을 칸이 생겨요.</p>
-        <div class="field"><label for="meet-fire">불이 나면 만날 곳</label>
-          <input id="meet-fire" type="text" maxlength="20" placeholder="예: 놀이터 앞" value="${esc(a.만남불)}" data-key="meet-fire" autocomplete="off"></div>
-        <div class="field"><label for="meet-quake">지진이 나면 만날 곳</label>
-          <input id="meet-quake" type="text" maxlength="20" placeholder="예: ○○초등학교 운동장" value="${esc(a.만남지진)}" data-key="meet-quake" autocomplete="off"${tip ? ' aria-describedby="quake-tip"' : ''}>
-          ${tip ? `<p id="quake-tip" class="help">${esc(tip)}</p>` : ''}</div>
+    // 만날 곳: 불(만남:불) → 지진(만남:지진) 두 화면. 그림 카드를 누르면 칸에 이름이 들어가고, '101동 앞'처럼 고쳐 쓸 수 있다
+    만남(kind) {
+      const a = S.a, fire = kind === '불', k = fire ? '만남불' : '만남지진', id = fire ? 'meet-fire' : 'meet-quake';
+      const when = fire ? '불이 나면' : '지진이 나면';
+      const places = fire ? ['놀이터', ...(a.집 === '아파트' ? ['단지 정문 앞'] : []), '공원', '학교 운동장'] : ['학교 운동장', '공원'];
+      const tip = fire ? '' : P.screenText('화면.만남.지진', a), url = fire ? '' : P.settings.대피소찾기주소;
+      return `<p class="kicker">만날 곳 정하기 · ${fire ? 1 : 2} / 2</p>
+        <h1 id="q" tabindex="-1">${when} 가족이 어디서 만날까요?</h1>
+        <p class="help">${fire ? '밖으로 나온 뒤 가족이 모일 곳이에요. ' : ''}그림을 누르고 '101동 앞'처럼 고쳐 써도 돼요.</p>
+        <div class="choices cards places" role="group" aria-labelledby="q">${places.map(pl => choice(k, pl, pl, { act: 'place', art: PLACE_ART[pl] })).join('')}</div>
+        <div class="field"><label for="${id}">${when} 만날 곳</label>
+          <input id="${id}" type="text" maxlength="20" placeholder="${fire ? '예: 놀이터 앞' : '예: ○○초등학교 운동장'}" value="${esc(a[k])}" data-key="${id}" autocomplete="off" aria-describedby="${id}-help">
+          <p id="${id}-help" class="help">${tip ? esc(tip) + ' ' : ''}비워 두면 계획서에 손으로 적을 칸이 생겨요.</p></div>
         ${url ? `<p><a class="ext-link" href="${esc(url)}" target="_blank" rel="noopener">가까운 대피소 찾기<span class="sr-only"> (새 창)</span></a></p>` : ''}
-        ${nextBtn('계획서 만들기')}`;
+        ${nextBtn(fire ? '다음' : '계획서 만들기')}`;
     },
 
     결과() {
-      const game = P.settings.게임주소;
-      return `<h1 id="q" tabindex="-1" class="no-print">우리 가족 대피계획이 나왔어요</h1>
-        <p class="lead no-print">가족과 같이 읽고 한 번 연습해 보세요. 냉장고에 붙여 두면 좋아요.</p>
-        ${planHtml(P.build(S.a))}
+      // 맨 위에 '완성!'과 꼭 기억할 세 가지, 그 아래 인쇄되는 계획서 전체
+      const game = P.settings.게임주소, p = P.build(S.a), id = firstId(), none = '가족과 정해 두세요';
+      return `<section class="done no-print">
+        <figure class="art"><img data-src="img/완성-가족" alt="" width="1536" height="1024"></figure>
+        <p class="kicker">완성!</p>
+        <h1 id="q" tabindex="-1">우리 가족 대피계획이 나왔어요</h1>
+        <ul class="key3">
+          <li>${FLAME}<div><span>불이 나면 먼저</span><b>${esc(id ? P.screenText(id, S.a) : 'A4 계획서의 「불이 나면」을 보세요')}</b></div></li>
+          <li>${PIN}<div><span>만나는 곳</span><b>불: ${esc(p.meet.fire || none)}</b><b>지진: ${esc(p.meet.quake || none)}</b></div></li>
+          <li>${PHONE}<div><span>전화</span><b>119 불·구조·구급</b></div></li>
+        </ul>
+        <p class="lead">가족과 같이 읽고 한 번 연습해 보세요. 냉장고에 붙여 두면 좋아요.</p>
+        </section>
         <div class="actions no-print">
           <button type="button" class="primary" data-do="print" data-key="print">${EVENT ? 'A4로 인쇄' : 'A4로 인쇄 · PDF 저장'}</button>
           ${EVENT ? '' /* 행사 기기에 파일(PDF·그림)이 남지 않게 인쇄만 */ : `<p class="help">인쇄 창에서 'PDF로 저장'을 고르면 파일로 저장돼요.</p>
@@ -353,6 +404,8 @@
           <img src="${S.summary.url}" alt="${esc(S.summary.alt)}" width="1080" height="1920">
           <a class="secondary" href="${S.summary.url}" download="우리집-대피계획.png">그림 내려받기</a>
         </figure>` : ''}
+        <h2 class="plan-intro no-print">계획서 전체<small>A4 한 장으로 인쇄돼요</small></h2>
+        ${planHtml(p)}
         <div class="actions no-print">
           ${game ? `<a class="secondary" href="${esc(game)}">게임으로 연습하기</a>` : ''}
           <button type="button" class="secondary" data-do="restart" data-key="restart">처음부터</button>
@@ -366,15 +419,17 @@
   function render(how) {
     const active = document.activeElement;
     const key = how === 'keep' && active && active.dataset ? active.dataset.key : '';
-    const o = order(), qs = o.slice(1, -1), qi = qs.indexOf(S.cur);
+    const parts = S.cur.split(':'), si = STAGES.findIndex(s => s[1].includes(parts[0]));
     backBtn.hidden = S.cur === '시작';
-    progressWrap.hidden = qi === -1;
-    if (qi !== -1) { progress.max = qs.length; progress.value = qi + 1; progressText.textContent = `${qi + 1} / ${qs.length}`; }
-    const parts = S.cur.split(':');
+    progressWrap.hidden = si === -1;
+    if (si !== -1) {   // 단계 수가 집 종류에 따라 바뀌지 않게 5단계로 보여 준다(질문 수로 세면 1/6 → 2/10 처럼 늘어나 보임)
+      [...stagesEl.children].forEach((li, i) => { li.className = i < si ? 'done' : i === si ? 'now' : ''; });
+      progressText.innerHTML = `<b>${esc(STAGES[si][0])}</b> ${si + 1}/${STAGES.length}<span class="sr-only">단계</span>`;
+    }
     main.innerHTML = SCREENS[parts[0]](parts[1]);
     main.querySelectorAll('img[data-src]').forEach(loadImage);
     // 탭 제목: 질문 화면은 질문을 앞에. 시작·결과는 그대로(인쇄 'PDF로 저장' 때 파일 이름이 됨)
-    document.title = qi === -1 ? TITLE : `${main.querySelector('h1').textContent.replace(/\s+/g, ' ').trim()} — ${TITLE}`;
+    document.title = si === -1 ? TITLE : `${main.querySelector('h1').textContent.replace(/\s+/g, ' ').trim()} — ${TITLE}`;
     if (how === 'none') return;
     let el = S.focusSel ? main.querySelector(S.focusSel) : null;
     if (!el && key) el = main.querySelector(`[data-key="${CSS.escape(key)}"]`);
@@ -383,17 +438,29 @@
     (el || main.querySelector('h1')).focus({ preventScroll: how === 'keep' });
   }
 
-  // 그림: .webp → .png 순서로 찾고, 둘 다 없으면 그림 자리를 이름·설명으로 바꾸거나 지운다
+  // 그림: img/목록.js(tools/그림-변환.py 가 만듦)에 있는 그림만 그 확장자로 불러온다. 목록에 없으면 그림 자리를
+  // 이름·설명으로 바꾸거나 지운다(카드는 글자만 남음) — 아직 안 넣은 그림 때문에 콘솔 오류가 나지 않게.
+  // 목록 파일이 없거나 깨졌으면 .webp → .png 순서로 찾아보고, 찾은 결과를 기억해 다시 그릴 때 또 찾지 않는다
+  const LIST = window.그림목록 && typeof window.그림목록 === 'object' ? window.그림목록 : null;
+  const artExt = {};
   function loadImage(img) {
-    const exts = ['webp', 'png'];
-    let i = 0;
-    img.onerror = () => {
-      if (++i < exts.length) { img.src = `${img.dataset.src}.${exts[i]}`; return; }
-      const fig = img.closest('figure');
-      if (!fig) return;
-      if (fig.dataset.fallback) { fig.classList.add('no-art'); img.remove(); } else fig.remove();
+    const name = img.dataset.src;
+    if (LIST) artExt[name] = LIST[name] || '';
+    const exts = artExt[name] ? [artExt[name]] : ['webp', 'png'];
+    const gone = () => {
+      const box = img.closest('figure, .pic');
+      if (!box) img.remove();
+      else if (box.dataset.fallback) { box.classList.add('no-art'); img.remove(); } else box.remove();
     };
-    img.src = `${img.dataset.src}.${exts[0]}`;
+    if (artExt[name] === '') return gone();
+    let i = 0;
+    img.onload = () => { artExt[name] = exts[i]; };
+    img.onerror = () => {
+      if (++i < exts.length) { img.src = `${name}.${exts[i]}`; return; }
+      artExt[name] = '';
+      gone();
+    };
+    img.src = `${name}.${exts[0]}`;
   }
 
   function go(id) { S.cur = id; S.error = ''; S.custom = false; S.summary = ''; render('screen'); }
@@ -463,6 +530,7 @@
       if (b.dataset.k === '소화기' && v === '있어요') S.focusSel = '#q2';
       return render('keep');
     }
+    if (act === 'place') { setAns(b.dataset.k, v); return render('keep'); }   // 만날 곳 그림 카드 → 칸에 이름
     if (act === 'floor') return stepFloor(Number(v));
     if (act === 'add') { addMember(v); return render('keep'); }
     if (act === 'custom') {

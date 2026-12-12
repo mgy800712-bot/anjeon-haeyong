@@ -27,11 +27,13 @@ h1:focus, h2:focus { outline: none; }   /* 화면이 바뀔 때 제목으로 옮
 #big { margin-left: auto; }
 #big[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 .progress { display: flex; align-items: center; gap: .75rem; margin-top: .4rem; }
-.progress progress { flex: 1; height: .65rem; -webkit-appearance: none; appearance: none; border: 0; border-radius: 999px; background: var(--line); overflow: hidden; }
-.progress progress::-webkit-progress-bar { background: var(--line); border-radius: 999px; }
-.progress progress::-webkit-progress-value { background: var(--accent); border-radius: 999px; }
-.progress progress::-moz-progress-bar { background: var(--accent); border-radius: 999px; }
-.progress span { font-weight: 700; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 5단계 막대: 지난 단계는 칠하고 지금 단계는 테두리만 (단계 이름은 오른쪽 글자로) */
+.stages { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 0; padding: 0; list-style: none; }
+.stages li { height: .7rem; border-radius: 999px; background: var(--line); }
+.stages li.done { background: var(--accent); }
+.stages li.now { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.progress > span { font-weight: 700; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.progress b { color: var(--ink); }
 
 /* ── 본문 ── */
 .screen { max-width: 40rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
@@ -62,13 +64,44 @@ h2 { font-size: 1.2rem; line-height: 1.4; margin: 1.5rem 0 .5rem; }
 }
 .choice small { display: block; font-size: 1rem; font-weight: 500; color: var(--ink-soft); }
 .tick { width: 1.5rem; height: 1.5rem; flex: none; padding: .1rem; border: 2px solid var(--line-strong); border-radius: 50%; color: transparent; }
-[aria-pressed="true"] > .tick { background: var(--accent); border-color: var(--accent); color: #fff; }
+[aria-pressed="true"] .tick { background: var(--accent); border-color: var(--accent); color: #fff; }
 .choice[aria-pressed="true"] { border: 3px solid var(--accent); padding: calc(.7rem - 1px) calc(1rem - 1px); background: var(--accent-soft); }
 .choice:active, .chip:active, .pill:active, .primary:active { transform: translateY(1px); }
 @media (min-width: 34rem) {
   .choices.two { grid-template-columns: 1fr 1fr; }
-  .choices.three { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* 그림 카드(집 종류·만날 곳): 그림 위, 이름 아래. 그림 파일이 없으면 그림 칸이 지워져 글자 카드가 된다 */
+.pic { display: block; width: 100%; aspect-ratio: 1; }
+.pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.choices.cards { grid-template-columns: 1fr 1fr; }
+.choice.card, .choice.tile { flex-direction: column; justify-content: center; gap: .35rem; padding: .55rem .4rem .7rem; text-align: center; }
+.choice.card[aria-pressed="true"], .choice.tile[aria-pressed="true"] { padding: calc(.55rem - 1px) calc(.4rem - 1px) calc(.7rem - 1px); }
+.choice.card .pic { max-width: 9.5rem; margin: 0 auto; }
+.row { display: flex; align-items: center; justify-content: center; gap: .4rem; }
+.places .pic { max-width: 7.5rem; }
+.places .pic img { border-radius: 12px; }   /* 장소 그림은 크림 배경이 네모로 보여서 모서리를 둥글게 */
+/* 있어요·없어요·모르겠어요: 큰 기호 단추를 한 줄에. 고르면 기호 동그라미가 칠해진다 */
+/* 한 줄에 다 안 들어가면(320px·글씨 크게) 남은 단추가 아랫줄을 꽉 채운다. '모르겠어요'가 글자 중간에서 끊기지 않는 폭 */
+.choices.tiles { display: flex; flex-wrap: wrap; gap: .6rem; }
+.choice.tile { flex: 1 1 5.4rem; min-height: 5.5rem; font-size: 1rem; }
+/* 「모르겠어요」가 글자 중간에서 끊기지 않게: 단어 안 줄바꿈 막고 옆 여백을 줄임(안 들어가면 단추가 다음 줄로) */
+.choice.tile { padding-inline: .2rem; overflow-wrap: normal; }
+.choice.tile[aria-pressed="true"] { padding-inline: calc(.2rem - 1px); }
+.sym { display: flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; color: var(--accent); }
+.sym svg { width: 2rem; height: 2rem; }
+.tile[aria-pressed="true"] .sym { background: var(--accent); color: #fff; }
+/* 시설 설명 접기 */
+.more { margin: .25rem 0 0; }
+.more summary { display: flex; align-items: center; gap: .5rem; min-height: 48px; font-weight: 700; color: var(--accent); cursor: pointer; list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::before { content: ''; flex: none; width: .55rem; height: .55rem; margin: 0 .2rem 0 .3rem; border: solid currentColor; border-width: 0 3px 3px 0; transform: translateY(-.15rem) rotate(45deg); }
+.more[open] summary::before { transform: translateY(.1rem) rotate(-135deg); }
+.more .note { margin-top: .75rem; }
+.more .help { margin-bottom: 0; }
+/* 소화기·감지기 그림 */
+.obj-art { margin: 0 0 .5rem; }
+.obj-art img { display: block; height: 24vh; max-width: 100%; margin: 0 auto; object-fit: contain; }
 
 /* 다음·처음부터 */
 .primary, .secondary {
@@ -92,15 +125,15 @@ h2 { font-size: 1.2rem; line-height: 1.4; margin: 1.5rem 0 .5rem; }
 .card p { margin: 0; }
 .fac-art { margin: 0 0 1rem; }
 /* 그림 비율(--r)대로 자리를 먼저 잡아 그림이 늦게 떠도 단추가 밀리지 않게 */
-.fac-art .frame { position: relative; margin: 0 auto; aspect-ratio: var(--r); width: min(100%, 38vh * var(--r)); }
+.fac-art .frame { position: relative; margin: 0 auto; aspect-ratio: var(--r); width: min(100%, 30vh * var(--r)); }
 .fac-art img, .fac-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .fac-art img { object-fit: contain; }
 .fac-art polygon { fill: rgba(255, 255, 255, .2); stroke: var(--accent); stroke-width: 3; stroke-dasharray: 9 6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 /* 경량칸막이 이름표: 그림 바로 밑에 두고 판 아래 끝까지 끌어올려 그림에 걸친다(--below: 그림 높이 중 판 아래쪽 비율,
-   그림 높이 = min(폭 / --r, 38vh)). 글씨가 커져 이름표가 길어지면 아래 내용을 밀어낼 뿐 단추를 덮지 않는다 */
+   그림 높이 = min(폭 / --r, 30vh)). 글씨가 커져 이름표가 길어지면 아래 내용을 밀어낼 뿐 단추를 덮지 않는다 */
 .fac-art .tag {
   position: relative; width: max-content; max-width: 90%; margin: .6rem auto 0; padding: .3rem .7rem;
-  margin-top: calc(.6rem - var(--below) * min(100% / var(--r), 38vh));
+  margin-top: calc(.6rem - var(--below) * min(100% / var(--r), 30vh));
   line-height: 1.35; text-align: center; background: var(--surface); border: 2px solid var(--accent); border-radius: 10px;
   box-shadow: 0 2px 6px rgba(51, 36, 26, .18);
 }
@@ -135,6 +168,13 @@ h2 { font-size: 1.2rem; line-height: 1.4; margin: 1.5rem 0 .5rem; }
   border: 2px solid var(--line-strong); border-radius: 999px; background: var(--surface); font-size: 1.05rem; font-weight: 700;
 }
 .chip[aria-disabled="true"] { opacity: .5; }
+/* 가족 얼굴 카드: 폭에 따라 2~4칸. 더한 수는 이름 밑 '2명' */
+.fam-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); gap: .5rem; margin: 1rem 0; }
+.chip.fam { flex-direction: column; justify-content: center; gap: .3rem; padding: .5rem .3rem; border-radius: 16px; }
+.pic.face { width: min(4.6rem, 100%); border-radius: 50%; background: var(--accent-soft); overflow: hidden; }
+.pic.face img { object-fit: cover; object-position: center 25%; }
+.pic.face.sm { width: 2.6rem; flex: none; }
+.count { padding: 0 .6rem; border-radius: 999px; background: var(--accent); color: #fff; font-size: 1rem; font-weight: 800; line-height: 1.7rem; }
 .pill { background: var(--bg); }
 .pill .tick { width: 1.25rem; height: 1.25rem; }
 .pill[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
@@ -150,6 +190,7 @@ input[type="text"] {
 .members { list-style: none; margin: .5rem 0; padding: 0; display: grid; gap: .75rem; }
 .member { padding: .75rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
 .member-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: 1.15rem; }
+.member-head strong { flex: 1; }
 .link-btn { min-height: 48px; min-width: 48px; padding: 0 .5rem; border: 0; background: none; color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .check { display: flex; align-items: center; gap: .6rem; min-height: 48px; font-weight: 600; cursor: pointer; }
 .check input { width: 1.6rem; height: 1.6rem; flex: none; accent-color: var(--accent); }
@@ -159,6 +200,16 @@ input[type="text"] {
 /* 만나는 곳 */
 .field { margin: 1.25rem 0; }
 .ext-link { display: inline-flex; align-items: center; min-height: 48px; color: var(--accent); font-weight: 700; }
+
+/* 결과 맨 위: 완성 그림 · 꼭 기억할 세 가지 */
+.done .kicker { margin-top: .25rem; }
+.key3 { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: .6rem; }
+.key3 li { display: flex; gap: .8rem; align-items: flex-start; padding: .8rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.key3 .ico { width: 2.1rem; height: 2.1rem; margin-top: .1rem; color: var(--accent); }
+.key3 span { display: block; color: var(--ink-soft); font-weight: 700; }
+.key3 b { display: block; font-size: 1.1rem; line-height: 1.45; }
+.plan-intro { margin-top: 2rem; }
+.plan-intro small { display: block; font-size: 1rem; font-weight: 500; color: var(--ink-soft); }
 
 /* ── 계획서 (화면 미리보기 · 인쇄 모양은 맨 아래 @media print) ── */
 .plan { margin: 1.25rem 0; padding: 1.25rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 2px 12px rgba(80, 50, 30, .08); }
