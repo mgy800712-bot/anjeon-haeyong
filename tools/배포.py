@@ -31,7 +31,7 @@ VERSION = re.search(r"const VERSION = '([^']+)'", (ROOT / '대피계획/화면.j
 EDU_NAME = f'우리 집 대피계획 (교육용) v{VERSION}'
 IMAGES = [p.relative_to(ROOT).as_posix() for d in ('대피계획/img', '공통/img')
           for p in sorted((ROOT / d).glob('*')) if p.suffix in ('.webp', '.png')]
-FILES = ['대피계획/index.html', '대피계획/화면.js', '대피계획/계획.js', '대피계획/대피계획.css',
+FILES = ['대피계획/index.html', '대피계획/화면.js', '대피계획/계획.js', '대피계획/대피계획.css', '대피계획/img/목록.js',
          '공통/색.css', '공통/우리시-설정.js', '공통/행동요령.js'] + IMAGES
 TEXT = ('.html', '.js', '.css', '.txt')
 EXTERNAL = re.compile(r'(?i)\b(?:https?|wss?|ftp)://|\b(?:src|href|url|action)\s*[=(]\s*["\']?//')

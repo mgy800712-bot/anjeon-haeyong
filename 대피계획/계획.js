@@ -9,6 +9,9 @@
   const HOUSE_LABEL = { 아파트: '아파트', 빌라: '빌라', 단독: '단독주택', 그밖: '상가주택 등' };
   const ASKS_FACILITIES = ['아파트', '빌라', '그밖'];
   const BLANK = '________';
+  // 완강기(피난기구)는 피난층·지상 1~2층·11층 이상인 층이 설치 대상에서 빠진다 (소방시설법 시행령 별표 4 제3호가목) → 묻지 않음
+  const noLifeline = a => { const n = parseInt(a.층, 10) || 0; return n > 0 && (n <= 2 || n >= 11); };
+  const askedFacilities = a => ASKS_FACILITIES.includes(a.집) ? FACILITIES.filter(n => n !== '완강기' || !noLifeline(a)) : [];
   // 피난시설 그림 크기(가로, 세로 px)와 경량칸막이 판 둘레 점선 자리(그림 좌표). 화면과 검수표가 함께 쓴다.
   // 그림을 바꾸면 tools/그림-변환.py 가 찍어 주는 크기로 고치고, 점선 자리는 다시 잰다.
   const ART = { 대피공간: [721, 732], 경량칸막이: [721, 732], 하향식피난구: [568, 845], 완강기: [784, 764] };
@@ -59,7 +62,7 @@
 
   // 답 → 조건 비교용 사실. 묻지 않은 답(예: 단독주택의 피난시설)은 비워서 절대 쓰이지 않게 한다.
   function makeFacts(a, s) {
-    const asks = ASKS_FACILITIES.includes(a.집);
+    const asks = ASKS_FACILITIES.includes(a.집), asked = askedFacilities(a);
     const floor = parseInt(a.층, 10) || 0;
     const low = floor > 0 && floor <= 3;
     const f = {
@@ -70,9 +73,10 @@
       소화기위치: a.소화기 === '있어요' ? (a.소화기위치 || '모름') : undefined,
       감지기: a.감지기,
       옥상표시: a.집 === '아파트' && s.옥상대피로질문 ? a.옥상표시 : undefined,
-      카드: a.카드
+      카드: a.카드,
+      완강기제외: asks && noLifeline(a)
     };
-    FACILITIES.forEach(n => { f[n] = asks ? (a.시설 || {})[n] : undefined; });
+    FACILITIES.forEach(n => { f[n] = asked.includes(n) ? (a.시설 || {})[n] : undefined; });
     f.시설있음 = FACILITIES.some(n => f[n] === '있어요');
     f.시설모름 = FACILITIES.some(n => f[n] === '모르겠어요');
     return f;
@@ -148,6 +152,8 @@
       : [block('불.주택.순서', null, true), block('불.주택.시설', facLines), block('불.주택.기억')]
     ).filter(Boolean);
     const quake = block('지진', null, true);
+    // 연락 칸: 119 신고 때 말할 것 + 손으로 쓰는 동·호수 빈칸 (아파트만 — 주소는 입력받지 않는다)
+    const tip = get('연락.신고.아파트'), call = tip ? tip.줄.concat([`우리 집 동·호수 ${BLANK}`]) : [];
     const todo = flat(pick('할일.'));
 
     const floor = parseInt(a.층, 10);
@@ -162,7 +168,7 @@
       house: (HOUSE_LABEL[a.집] || '') + (floor > 0 ? ` ${floor}층` : ''),
       ext: a.소화기 === '있어요' ? (f.소화기위치 === '모름' ? '소화기: 위치 확인 필요' : `소화기: ${f.소화기위치}`)
         : a.소화기 === '없어요' ? '소화기: 없음' : '',
-      fire, quake, todo,
+      fire, quake, todo, call,
       family: familyPart(a.가족 || [], a.집),
       // 화면 칸의 maxlength(20)는 손으로 치는 것만 막으므로 여기서도 잘라, 계획서가 A4 한 장을 넘지 않게 한다
       meet: { fire: str(a.만남불).slice(0, 20), quake: str(a.만남지진).slice(0, 20) },
@@ -198,6 +204,7 @@
     out.push(p.family.summary);
     out.push.apply(out, p.family.lines);
     out.push(p.meet.fire, p.meet.quake);
+    out.push.apply(out, p.call);
     out.push.apply(out, p.family.contacts);
     out.push.apply(out, p.todo);
     out.push(p.sources.join(' · '), p.org, p.contact);
@@ -208,7 +215,7 @@
   const texts = readTexts(w.행동요령);
 
   w.대피계획 = {
-    FACILITIES, FACILITY_LABEL, HOUSE_LABEL, BLANK, ART, ART_MARK, settings, texts,
+    FACILITIES, FACILITY_LABEL, HOUSE_LABEL, BLANK, ART, ART_MARK, settings, texts, askedFacilities,
     readSettings, readTexts, makeFacts, build, hints, screenItem, screenText, subj, displayNames, toText
   };
 })(window);

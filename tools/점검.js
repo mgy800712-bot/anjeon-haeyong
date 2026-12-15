@@ -1,6 +1,6 @@
 // 대피계획 자동 점검 — 실행: node tools/점검.js
-// 집 종류 × 층 × 지은 때 × 피난시설(있어요/없어요/모르겠어요) × 옥상 질문 × 소화기 × 감지기 × 가족 구성을 모두 만들어
-// 빈칸·이상한 글자·앞뒤가 안 맞는 문장이 없는지 봅니다. (A4 한 장 넘침은 tools/인쇄시험.js 가 브라우저로 모든 경우를 잼)
+// 집 종류 × 층(2·5·12: 완강기를 안 묻는 층과 묻는 층) × 지은 때 × 피난시설(있어요/없어요/모르겠어요) × 옥상 질문 × 소화기 × 감지기 × 가족 구성을
+// 모두 만들어 빈칸·이상한 글자·앞뒤가 안 맞는 문장이 없는지 봅니다. 완강기 층 경계(1~15층)와 폰 요약 그림 갈래도 따로 봅니다. (A4 한 장 넘침은 tools/인쇄시험.js 가 브라우저로 모든 경우를 잼)
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -54,7 +54,7 @@ function* facilities(house) {
 
 const usedIds = new Set();
 let n = 0;
-for (const 집 of HOUSES) for (const 층 of ['2', '12']) for (const 지은때 of (집 === '아파트' ? ['1992전', '1992-2005', '2005후', '모름'] : ['']))
+for (const 집 of HOUSES) for (const 층 of ['2', '5', '12']) for (const 지은때 of (집 === '아파트' ? ['1992전', '1992-2005', '2005후', '모름'] : ['']))
 for (const 시설 of facilities(집)) for (const s of SETTINGS)
 for (const 옥상표시 of (집 === '아파트' && s.옥상대피로질문 ? ANS : [''])) for (const [소화기, 소화기위치] of [['있어요', '주방'], ['있어요', '모름'], ['없어요', '']])
 for (const 감지기 of ANS) for (const 가족 of FAMILIES) {
@@ -69,8 +69,9 @@ for (const 감지기 of ANS) for (const 가족 of FAMILIES) {
 function check(a, s, p) {
   const text = P.toText(p);
   const has = t => text.includes(t);
-  const asks = ASKS.includes(a.집);
-  const anyYes = asks && Object.values(a.시설).includes('있어요');
+  const asks = ASKS.includes(a.집), asked = P.askedFacilities(a);   // 1~2층·11층 이상은 완강기를 안 물음
+  const anyYes = asked.some(f => a.시설[f] === '있어요');
+  const fl = parseInt(a.층, 10), apt = a.집 === '아파트';
 
   if (/undefined|null|NaN|\[object|[{}]/.test(text)) fail('이상한 글자가 섞임', a);
   const lines = [].concat(...p.fire.map(b => b.lines), p.quake ? p.quake.lines : [], p.todo, p.family.lines);
@@ -82,9 +83,14 @@ function check(a, s, p) {
 
   // 피난시설 이름은 '있어요'로 고른 것만 나와야 한다 (없다고 했는데 "대피공간으로" 같은 문장 금지)
   for (const f of P.FACILITIES) {
-    const label = P.FACILITY_LABEL[f], yes = asks && a.시설[f] === '있어요';
-    if (has(label) !== yes) fail(`${label}: 답(${asks ? a.시설[f] : '안 물음'})과 계획서가 안 맞음`, a);
+    const label = P.FACILITY_LABEL[f], yes = asked.includes(f) && a.시설[f] === '있어요';
+    if (has(label) !== yes) fail(`${label}: 답(${asked.includes(f) ? a.시설[f] : '안 물음'})과 계획서가 안 맞음`, a);
   }
+  if ((fl <= 2 || fl >= 11) && has('완강기')) fail('1~2층·11층 이상인데 완강기 문장이 나옴', a);
+  // 아파트 ④: 살피기 → 나갈 수 있으면 → 나갈 수 없으면 / 연락 칸: 119에 말할 것 + 손으로 쓰는 동·호수 빈칸 (아파트만)
+  const look = text.indexOf('복도와 계단에 연기가 없는지 먼저 살펴요'), go = text.indexOf('나갈 수 있으면 ❶');
+  if ((look >= 0) !== apt || (apt && !(look < go))) fail('④ 「복도와 계단에 연기가 없는지 먼저 살펴요」가 없거나 순서가 다름', a);
+  if (has('119에 우리 집 동·호수와 불길·연기 상황을 말해요') !== apt || has('우리 집 동·호수 ____') !== apt) fail('119 신고 때 말할 것·동호수 빈칸이 아파트에만 있지 않음', a);
   if (has('불과 먼 방') !== (a.집 === '아파트' && !anyYes)) fail('❷ 피난시설이 없을 때 문구가 안 맞음', a);
   if (has('압력계') !== (a.소화기 === '있어요')) fail('압력계 할 일이 소화기 답과 안 맞음', a);
   if (has('찾아 두기') !== (a.소화기 === '있어요' && a.소화기위치 === '모름')) fail('소화기 위치 할 일이 안 맞음', a);
@@ -113,6 +119,24 @@ function check(a, s, p) {
     }
   }
   if (p.family.contacts.some(c => /^(아기|반려동물)/.test(c))) fail('연락처 칸에 아기·반려동물', a);
+}
+
+/* 2-1. 완강기 층 경계: 피난층·1~2층·11층 이상은 묻지 않고 계획서에도 없음 (소방시설법 시행령 별표 4 제3호가목) */
+let ln = 0;
+for (const 집 of ASKS) for (let 층 = 1; 층 <= 15; 층++) {
+  const a = { 집, 층: String(층), 지은때: '', 시설: { 대피공간: '없어요', 경량칸막이: '없어요', 하향식피난구: '없어요', 완강기: '있어요' }, 가족: [] };
+  const want = 층 >= 3 && 층 <= 10, asked = P.askedFacilities(a).includes('완강기');
+  const shown = P.toText(P.build(a)).includes('완강기'), skipNote = !!P.screenText('화면.완강기건너뜀', a);
+  if (asked !== want || shown !== want || skipNote === want) fail(`완강기 층 경계: ${집} ${층}층 → 물음 ${asked} · 계획서 ${shown} · 건너뜀 안내 ${skipNote}`);
+  ln++;
+}
+
+/* 2-2. 폰 요약 그림 갈래: 아파트는 '우리 집 불' + '다른 집 불' 두 갈래, 나머지는 한 갈래 (그림 크기는 tools/인쇄시험.js) */
+for (const 집 of HOUSES) {
+  const a = { 집, 층: '5', 시설: {}, 가족: [] };
+  const first = ['요약.첫행동.아파트', '요약.첫행동.주택'].filter(k => P.screenText(k, a));
+  const other = P.screenItem('요약.다른집.아파트', a).lines;
+  if (first.length !== 1 || (other.length === 2) !== (집 === '아파트') || (집 !== '아파트' && other.length)) fail(`요약 그림 갈래가 안 맞음: ${집} → 첫 행동 ${first.length}개 · 다른 집 ${other.length}줄`);
 }
 
 /* 3. 지은 때 힌트 */
@@ -155,7 +179,7 @@ if (P.build({ 집: '빌라', 층: '2', 시설: {}, 가족: [], 만남불: '가'.
 const subj = { 아빠: '아빠가', 삼촌: '삼촌이', '아이 1': '아이 1이', '아이 2': '아이 2가', 나: '내가', 할머니: '할머니가', Tom: 'Tom이(가)' };
 for (const k of Object.keys(subj)) if (P.subj(k) !== subj[k]) fail(`조사: ${k} → ${P.subj(k)} (기대 ${subj[k]})`);
 
-console.log(`계획서 ${n.toLocaleString()}가지 · 힌트 ${hn}가지 · 문구 ${Object.keys(T).length}개 점검`);
+console.log(`계획서 ${n.toLocaleString()}가지 · 완강기 층 경계 ${ln}가지 · 힌트 ${hn}가지 · 문구 ${Object.keys(T).length}개 점검`);
 if (failCount) {
   console.log(`실패 ${failCount}건`);
   shown.forEach(x => console.log(' - ' + x));

@@ -2,6 +2,7 @@
    실행:  node tools/인쇄시험.js [결과를 둘 폴더]
    - 컴퓨터에 있는 엣지·크롬마다 화면 없이 띄워 아래를 모두 한다(결과는 브라우저 이름 폴더에).
    - 경우마다 실제로 답을 눌러 결과 화면까지 가서, 계획서를 PDF로 인쇄해 A4 1쪽인지 보고, PDF·인쇄 모양(PNG)·폰 요약 그림(PNG)을 저장한다.
+   - 폰 요약 그림은 여러 경우로 그려 1080x1920 안에 다 들어가는지, 아파트만 두 갈래인지 본다.
    - 모든 경우 A4: 답의 모든 조합으로 계획서를 만들어(가장 긴 가족·만나는 곳·기관 표시) 인쇄 높이를 재고, 가장 긴 것을 PDF로 뽑는다.
    - 검수표(tools/검수표.html)도 PDF로 뽑아 쪽수를 알려 준다.
    - 폰 크기(320·375px)에서 보통 글씨·글씨 크게로 모든 화면을 지나가며 가로 넘침, 48px보다 작은 누르는 곳,
@@ -34,14 +35,14 @@ const family = n => MOST(n).map((호칭, i) => ({ id: 'm' + i, 호칭, 동물: f
 const ORG = { 기관표시: '○○○○시 안전정책과', 문의처: '031-000-0000' };
 const PETS = ['나', '엄마', '아빠', '할머니', '할아버지', '아이', '아이', '아기', '반려동물', '반려동물'];
 const LONG = { 만남불: '아파트 정문 앞 놀이터 미끄럼틀 옆쪽', 만남지진: '○○초등학교 운동장 가운데 국기봉 앞' };   // 칸에 들어가는 최대 20자
-const APT = { 집: '아파트', 층: 12, 지은때: '2005년 뒤', 시설: ['있어요', '있어요', '있어요', '있어요'],
-  소화기: '있어요', 소화기위치: '모름', 감지기: '모르겠어요', 도움: true, 돕는이: '이웃', ...LONG };   // 불이 나면·할 일이 가장 긴 아파트
+const APT = { 집: '아파트', 층: 10, 지은때: '2005년 뒤', 시설: ['있어요', '있어요', '있어요', '있어요'],
+  소화기: '있어요', 소화기위치: '모름', 감지기: '모르겠어요', 도움: true, 돕는이: '이웃', ...LONG };   // 불이 나면·할 일이 가장 긴 아파트(완강기까지 묻는 3~10층)
 const CASES = [
   { 이름: '아파트-10명-옥상질문', ...APT, 가족: MOST(10), 옥상질문: true },   // 우리시-설정.js 에서 옥상 질문을 켜면 할 일이 한 줄 는다
   { 이름: '아파트-6명', ...APT, 가족: MOST(6) },
   { 이름: '아파트-시설모름-반려동물', ...APT, 지은때: '1992~2005년', 시설: ['있어요', '있어요', '있어요', '모르겠어요'], 가족: PETS },
   { 이름: '빌라-10명', ...APT, 집: '빌라', 층: 3, 지은때: '', 가족: MOST(10) },
-  { 이름: '아파트-보통', 집: '아파트', 층: 15, 지은때: '2005년 뒤', 시설: ['있어요', '있어요', '없어요', '없어요'], 소화기: '있어요', 소화기위치: '현관',
+  { 이름: '아파트-보통', 집: '아파트', 층: 15, 지은때: '2005년 뒤', 시설: ['있어요', '있어요', '없어요'], 소화기: '있어요', 소화기위치: '현관',   // 15층: 완강기는 안 물음
     감지기: '있어요', 가족: ['나', '엄마', '아이', '아기'], 도움: false, 돕는이: '엄마', 만남불: '놀이터 앞', 만남지진: '○○초등학교 운동장' },
   { 이름: '단독-가장-짧은', 집: '단독주택', 층: 1, 시설: [], 소화기: '있어요', 소화기위치: '주방', 감지기: '있어요',
     가족: ['나'], 도움: false, 돕는이: '', 만남불: '', 만남지진: '' }
@@ -112,6 +113,20 @@ function allA4(families, meet, org) {
   return { n, uniq: seen.size, worst: Object.values(worst) };
 }
 
+// 브라우저 안에서 돌아가는 함수: 폰 요약 그림(1080x1920)을 집 × 층 × 만나는 곳(가장 긴/안 정함) × 기관 표시 있음/없음으로 그려
+// 119 위에 다 들어가는지, 아파트만 두 갈래('다른 집에 불이 나면')인지 보고, 가장 작은 큰 글씨 크기를 돌려준다
+function allSummary(meet, org) {
+  const P = window.대피계획, out = [];
+  let n = 0, min = 99, max = 0;
+  for (const 집 of ['아파트', '빌라', '단독', '그밖']) for (const 층 of ['1', '5', '12', '99']) for (const m of [meet, {}]) for (const o of [org, {}]) {
+    const a = Object.assign({ 집, 층, 지은때: '', 시설: {}, 가족: [] }, m), s = P.summary(P.build(a, { settings: P.readSettings(o) }), a);
+    n++; min = Math.min(min, s.size); max = Math.max(max, s.size);
+    if (!s.fits) out.push(`${집} ${층}층 ${m.만남불 ? '긴 만나는 곳' : '안 정함'} ${o.기관표시 ? '기관 표시' : ''}: 48px로도 119 위에 안 들어감`);
+    if (s.alt.includes('다른 집에 불이 나면') !== (집 === '아파트')) out.push(`${집}: 두 갈래가 ${집 === '아파트' ? '없음' : '나옴'}`);
+  }
+  return { n, min, max, out };
+}
+
 // 브라우저 안에서 돌아가는 함수: 답을 눌러 결과 화면까지 간다. a.점검이면 화면마다 audit 결과를 모은다
 async function drive(a, audit) {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -161,6 +176,7 @@ async function drive(a, audit) {
   }
   await click('다음');
   await type('#meet-fire', a.만남불);
+  await click('다음');
   await type('#meet-quake', a.만남지진);
   await click('계획서 만들기');
   if (a.점검) { await click('폰에 저장할 요약 그림'); await look(); }
@@ -278,11 +294,12 @@ async function run(exe, port, out) {
       const used = await printShot(k.이름 + '-인쇄모양.png', PLAN_PAGE[0]);
       // 폰 요약 그림
       const png = await evaluate(`(async () => { document.querySelector('[data-do="summary"]').click(); await new Promise(r => setTimeout(r, 50));
-        const i = document.querySelector('.summary img'); await i.decode(); return [i.src, i.naturalWidth, i.naturalHeight]; })()`);
+        const i = document.querySelector('.summary img'); await i.decode(); return [i.src, i.naturalWidth, i.naturalHeight, i.alt.includes('다른 집에 불이 나면')]; })()`);
       fs.writeFileSync(path.join(out, k.이름 + '-요약.png'), Buffer.from(png[0].split(',')[1], 'base64'));
-      const ok = n === 1 && png[1] === 1080 && png[2] === 1920;
+      const two = png[3] === (k.집 === '아파트');   // 아파트만 두 갈래
+      const ok = n === 1 && png[1] === 1080 && png[2] === 1920 && two;
       if (!ok) fail++;
-      console.log(`${ok ? '통과' : '실패'}  ${k.이름}: 계획서 A4 ${n}쪽 (내용 ${used}mm / ${PLAN_PAGE[1]}mm) · 요약 그림 ${png[1]}x${png[2]} · ${h1}`);
+      console.log(`${ok ? '통과' : '실패'}  ${k.이름}: 계획서 A4 ${n}쪽 (내용 ${used}mm / ${PLAN_PAGE[1]}mm) · 요약 그림 ${png[1]}x${png[2]} ${png[3] ? '두 갈래' : '한 갈래'}${two ? '' : '(틀림)'} · ${h1}`);
     }
 
     // 모든 경우 A4: 답의 모든 조합을 가장 긴 가족(6명·10명)·만나는 곳·기관 표시로 재고, 가족 수마다 가장 긴 것을 PDF로 뽑아 쪽수를 본다
@@ -302,6 +319,12 @@ async function run(exe, port, out) {
       console.log(`${ok ? '통과' : '실패'}  모든 경우 A4 · 가족 ${w.k}명: 가장 긴 계획서 ${(w.h / MM).toFixed(1)}mm / ${PLAN_PAGE[1]}mm · PDF ${n}쪽 (${w.답})`);
     }
     console.log(`      계획서 ${all.n.toLocaleString()}가지 · 모양이 다른 ${all.uniq.toLocaleString()}가지를 잼 (${Math.round((Date.now() - t0) / 1000)}초)`);
+
+    // 폰 요약 그림 모든 경우: 119 위에 다 들어가는지·아파트만 두 갈래인지
+    await open('대피계획/index.html');
+    const sum = await evaluate(`(${allSummary})(${JSON.stringify(LONG)}, ${JSON.stringify(ORG)})`);
+    if (sum.out.length) fail++;
+    console.log(`${sum.out.length ? '실패' : '통과'}  요약 그림 ${sum.n}가지: 큰 글씨 ${sum.min}~${sum.max}px · 넘침 ${sum.out.filter(x => x.includes('안 들어감')).length}개${sum.out.length ? '\n    ' + sum.out.join('\n    ') : ''}`);
 
     for (const s of SCREENS) {
       await c.send('Emulation.setDeviceMetricsOverride', { width: s.폭, height: s.높이, deviceScaleFactor: 2, mobile: true });
@@ -326,7 +349,7 @@ async function run(exe, port, out) {
     let kb = '';
     try {
       for (const [t, k, text] of [['시작하기'], ['빌라'], ['#floor', 'Enter', '3'], ['있어요'], ['없어요'], ['모르겠어요'], ['없어요'], ['있어요'], ['현관'],
-        ['있어요'], ['나'], ['할머니'], ['#need=', ' '], ['다음'], ['#meet-fire', '', '놀이터 앞'], ['#meet-quake', '', '○○초 운동장'], ['계획서 만들기']]) {
+        ['있어요'], ['나'], ['할머니'], ['#need=', ' '], ['다음'], ['#meet-fire', '', '놀이터 앞'], ['다음'], ['#meet-quake', '', '○○초 운동장'], ['계획서 만들기']]) {
         for (let i = 0; i < 80 && !(await at()).startsWith(t); i++) await key('Tab');
         if (!(await at()).startsWith(t)) throw new Error(`Tab 으로 '${t}'에 못 감`);
         if (text) await c.send('Input.insertText', { text });
