@@ -121,6 +121,9 @@ h2 { font-size: 1.2rem; line-height: 1.4; margin: 1.5rem 0 .5rem; }
 /* 알림 상자 (글자 '참고'·'알아 두세요'로도 구분) */
 .note { margin: 1rem 0; padding: .75rem 1rem; border-left: 6px solid var(--accent); border-radius: 8px; background: var(--accent-soft); }
 .note p { margin: .15rem 0 0; }
+.note { display: flow-root; }
+.note .note-art { float: right; width: 5.5rem; margin: 0 0 .3rem .7rem; }   /* 소화기 압력계 그림(없으면 지워짐) */
+.note .note-art img { border-radius: 12px; }
 .card { padding: .9rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
 .card p { margin: 0; }
 .fac-art { margin: 0 0 1rem; }
@@ -208,6 +211,9 @@ input[type="text"] {
 .key3 .ico { width: 2.1rem; height: 2.1rem; margin-top: .1rem; color: var(--accent); }
 .key3 span { display: block; color: var(--ink-soft); font-weight: 700; }
 .key3 b { display: block; font-size: 1.1rem; line-height: 1.45; }
+.key3 li > div { flex: 1; min-width: 0; }
+.pic.act { aspect-ratio: 3 / 2; margin-bottom: .5rem; border-radius: 12px; overflow: hidden; }   /* 「불이 나면 먼저」 그림(없으면 지워짐) */
+.pic.act img { object-fit: cover; }
 .plan-intro { margin-top: 2rem; }
 .plan-intro small { display: block; font-size: 1rem; font-weight: 500; color: var(--ink-soft); }
 

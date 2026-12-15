@@ -12,6 +12,7 @@ window.그림목록 = {
  "img/가족-할아버지": "webp",
  "img/경량칸막이": "webp",
  "img/대피공간": "webp",
+ "img/소화기-압력계": "webp",
  "img/소화기": "webp",
  "img/완강기": "webp",
  "img/완성-가족": "webp",
@@ -23,6 +24,8 @@ window.그림목록 = {
  "img/집-단독": "webp",
  "img/집-빌라": "webp",
  "img/집-아파트": "webp",
+ "img/첫행동-아파트": "webp",
+ "img/첫행동-주택": "webp",
  "img/하향식피난구": "webp",
  "img/화재감지기": "webp"
 };

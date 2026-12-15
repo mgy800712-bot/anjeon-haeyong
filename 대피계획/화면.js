@@ -4,7 +4,7 @@
   'use strict';
 
   const P = window.대피계획;
-  const VERSION = '0.7.1';
+  const VERSION = '0.8.0';
   const KINSHIP = ['나', '엄마', '아빠', '할머니', '할아버지', '아이', '아기', '반려동물'];   // 그림: img/가족-○○
   // 위 진행 막대의 5단계 (화면 이름 앞부분으로 찾음). 단독주택은 피난시설 단계를 건너뛴다
   const STAGES = [['우리 집', ['집', '층']], ['피난시설', ['시설', '옥상']], ['소방시설', ['소화기', '감지기']], ['가족', ['가족']], ['만날 곳', ['만남']]];
@@ -46,10 +46,10 @@
     };
   }
 
-  // 지금 답에 맞는 화면 순서 (단독주택은 피난시설 카드를 건너뜀)
+  // 지금 답에 맞는 화면 순서 (단독주택은 피난시설 카드를, 1~2층·11층 이상은 완강기 카드를 건너뜀)
   function order() {
     const a = S.a, list = ['시작', '집', '층'];
-    if (['아파트', '빌라', '그밖'].includes(a.집)) P.FACILITIES.forEach(n => list.push('시설:' + n));
+    P.askedFacilities(a).forEach(n => list.push('시설:' + n));
     if (a.집 === '아파트' && P.settings.옥상대피로질문) list.push('옥상');
     return list.concat(['소화기', '감지기', '가족', '만남:불', '만남:지진', '결과']);
   }
@@ -91,7 +91,7 @@
   // 소화기·감지기 그림 (없으면 자리째 지움)
   const objArt = (name, alt) => `<figure class="obj-art"><img data-src="img/${esc(name)}" alt="${esc(alt)}"></figure>`;
   const nextBtn = (label, show) => (show === false ? '' : `<button type="button" class="primary" data-do="next" data-key="next">${esc(label || '다음')}</button>`);
-  const note = (title, text) => (text ? `<div class="note" role="note"><strong>${esc(title)}</strong><p>${esc(text)}</p></div>` : '');
+  const note = (title, text, art) => (text ? `<div class="note" role="note">${art ? pic(art, 'note-art') : ''}<strong>${esc(title)}</strong><p>${esc(text)}</p></div>` : '');
   const chip = (act, v, label, full) =>
     `<button type="button" class="chip" data-do="${act}" data-v="${esc(v)}" data-key="${esc(act + '=' + label)}"${full ? ' aria-disabled="true"' : ''}>${PLUS}${esc(label)}</button>`;
 
@@ -139,6 +139,7 @@
       </section>
       <section class="plan-sec call"><h3>연락</h3>
         <p class="call-119"><strong>119</strong> 불·구조·구급</p>
+        ${p.call.map(l => `<p class="call-tip">${lineHtml(l)}</p>`).join('')}
         <ul class="contacts">${contacts.map(n => `<li>${n ? `<span class="who">${esc(n)}</span>` : ''}${wide}</li>`).join('')}</ul>
       </section>
       <section class="plan-sec todo"><h3>이번 주 할 일</h3>
@@ -155,14 +156,16 @@
   P.planHtml = planHtml;   // tools/인쇄시험.js 가 모든 답의 조합으로 계획서를 만들어 A4에 재어 본다
 
   // 불이 나면 먼저 할 일 한 줄 (집 종류에 맞는 하나) — 결과 화면 맨 위 카드와 폰 요약 그림에 같이 쓴다
-  const firstId = () => ['요약.첫행동.아파트', '요약.첫행동.주택'].find(k => P.screenText(k, S.a));
+  const firstId = (a = S.a) => ['요약.첫행동.아파트', '요약.첫행동.주택'].find(k => P.screenText(k, a));
 
-  /* ── 폰 요약 그림 1080x1920: 불이 나면 먼저 할 일 한 줄 · 만나는 곳 · 119 를 사진첩에서 보기 좋게 큰 글씨로.
-     글자와 도형만 그려서 file:// 로 열어도 저장된다. 돌려주는 것: { url, alt } ── */
-  function summary(p) {
-    const W = 1080, H = 1920, X = 64, IN = 52, TOP = 270, BOTTOM = H - 500, GAP = 36;
-    const id = firstId(), first = id ? P.screenText(id, S.a) : '';
-    const pending = p.reviewPending || !id || P.texts.items[id].검수 !== '검수 완료';
+  /* ── 폰 요약 그림 1080x1920: 불이 나면 먼저 할 일(아파트는 우리 집 불·다른 집 불 두 갈래) · 만나는 곳 · 119 를
+     사진첩에서 보기 좋게 큰 글씨로. 글자와 도형만 그려서 file:// 로 열어도 저장된다.
+     돌려주는 것: { url, alt, size(큰 글씨 px), fits(119 위에 다 들어갔나) } ── */
+  function summary(p, a = S.a) {
+    const W = 1080, H = 1920, X = 64, IN = 44, TOP = 240, BOTTOM = H - 460, GAP = 28;
+    const id = firstId(a), first = id ? P.screenText(id, a) : '';
+    const mine = id ? P.screenItem(id, a) : { title: '', lines: [] }, other = P.screenItem('요약.다른집.아파트', a);
+    const pending = p.reviewPending || !id || [id, other.lines.length && '요약.다른집.아파트'].some(k => k && P.texts.items[k].검수 !== '검수 완료');
     const cv = document.createElement('canvas'), g = cv.getContext('2d');
     cv.width = W; cv.height = H;
     const cs = getComputedStyle(document.documentElement), C = n => cs.getPropertyValue('--' + n).trim();
@@ -189,26 +192,37 @@
     };
 
     const none = '가족과 정해 두세요';
+    // 아파트(다른 집 불 문구가 있을 때)는 카드 한 장을 줄로 나눠 두 갈래로: '…면'까지는 조건(굵은 색 글씨)으로 떼고 할 일만 큰 글씨
+    const branch = other.lines.length > 0;
+    const row = (t, color) => { const m = branch && t.match(/^(.+?면) (.+)$/); return m ? { label: m[1], key: color, t: m[2] } : { t }; };
+    const fire = mine.lines.length ? mine.lines.map(t => row(t, C('accent'))) : [{ t: 'A4 계획서의 「불이 나면」을 보세요' }];
+    if (branch) fire.push({ head: other.title, color: C('focus') }, ...other.lines.map(t => row(t, C('focus'))));
     const cards = [
-      { title: '불이 나면 먼저', color: C('accent'), rows: [{ t: first || 'A4 계획서의 「불이 나면」을 보세요' }] },
+      { title: mine.title || '불이 나면 먼저', color: C('accent'), rows: fire },
       { title: '만나는 곳', color: C('leaf'), rows: [
         { label: '불이 나면', t: p.meet.fire || none, soft: !p.meet.fire },
         { label: '지진이 나면', t: p.meet.quake || none, soft: !p.meet.quake }] }
     ];
-    // 큰 글씨(84px)부터 4px씩 줄여 119 위에 들어가는 크기를 찾는다 (지금 문구로 가장 긴 경우 68px — tools/인쇄시험.js 요약 그림)
+    // 큰 글씨(84px)부터 2px씩 줄여 119 위에 들어가는 크기를 찾는다 (48px에서도 넘치면 fits=false — tools/인쇄시험.js 요약 그림)
     const layout = size => {
-      const ops = [], lh = Math.round(size * 1.3), ls = Math.round(size * .6);
+      const ops = [], lh = Math.round(size * 1.3), ls = Math.max(40, Math.round(size * .6));   // 제목·조건 글씨는 40px 아래로 안 줄임
       let y = TOP;
       for (const c of cards) {
         const y0 = y;
         y += IN;
-        ops.push({ y, t: c.title, f: font(ls, true), color: c.color });
-        y += Math.round(ls * 1.6);
+        ops.push({ y, t: c.title, f: font(ls, true), color: c.color, pill: true });   // 카드 제목은 색 띠에 흰 글씨
+        y += Math.round(ls * 1.5) + 6;
         c.rows.forEach((r, i) => {
-          if (i) y += Math.round(size * .35);
-          if (r.label) { ops.push({ y, t: r.label, f: font(ls, false), color: C('ink-soft') }); y += Math.round(ls * 1.4); }
+          if (i && !c.rows[i - 1].head) y += Math.round(size * .35);
+          if (r.head) {   // 한 카드 안에서 갈래를 나누는 줄과 작은 제목
+            y += Math.round(size * .2); ops.push({ rule: y }); y += Math.round(size * .55);
+            ops.push({ y, t: r.head, f: font(ls, true), color: r.color, pill: true }); y += Math.round(ls * 1.5) + 6;
+            return;
+          }
+          if (r.label) { ops.push({ y, t: r.label, f: font(ls, !!r.key), color: r.key || C('ink-soft') }); y += Math.round(ls * 1.35); }
           g.font = font(size, !r.soft);
-          wrap(r.t, W - 2 * X - 2 * IN).forEach(t => { ops.push({ y, t, f: font(size, !r.soft), color: C(r.soft ? 'ink-soft' : 'ink') }); y += lh; });
+          const lines = wrap(r.t, W - 2 * X - 2 * IN);
+          lines.forEach((t, j) => { ops.push({ y, t, f: font(size, !r.soft), color: C(r.soft ? 'ink-soft' : 'ink') }); y += j < lines.length - 1 ? lh : size; });
         });
         y += IN;
         ops.unshift({ card: [y0, y] });
@@ -216,16 +230,22 @@
       }
       return { ops, end: y - GAP };
     };
-    let L;
-    for (let size = 84; size >= 48; size -= 4) if ((L = layout(size)).end <= BOTTOM) break;
+    let L, size;
+    for (size = 84; size >= 48; size -= 2) if ((L = layout(size)).end <= BOTTOM) break;
 
     g.fillStyle = C('bg'); g.fillRect(0, 0, W, H);
     g.fillStyle = C('accent'); g.fillRect(0, 0, W, 16);
     g.textBaseline = 'top';
-    g.font = font(80, true); g.fillStyle = C('ink'); g.fillText('우리 가족 대피계획', X, 72);
-    g.font = font(42, false); g.fillStyle = C('ink-soft'); g.fillText(`${p.house} · 만든 날 ${p.date}`, X, 178);
+    g.font = font(80, true); g.fillStyle = C('ink'); g.fillText('우리 가족 대피계획', X, 60);
+    g.font = font(42, false); g.fillStyle = C('ink-soft'); g.fillText(`${p.house} · 만든 날 ${p.date}`, X, 160);
     L.ops.forEach(o => {
       if (o.card) return box(X, o.card[0], W - 2 * X, o.card[1] - o.card[0], 32, C('surface'), C('line'));
+      if (o.rule) { g.fillStyle = C('line'); return g.fillRect(X + IN, o.rule, W - 2 * X - 2 * IN, 4); }
+      if (o.pill) {
+        g.font = o.f; const h = parseInt(o.f.split(' ')[1], 10) + 20;
+        box(X + IN - 18, o.y - 10, g.measureText(o.t).width + 36, h, h / 2, o.color);
+        g.fillStyle = '#fff'; return g.fillText(o.t, X + IN, o.y);
+      }
       g.font = o.f; g.fillStyle = o.color; g.fillText(o.t, X + IN, o.y);
     });
     const by = BOTTOM + 40;
@@ -239,10 +259,13 @@
     const meet = (k, v) => `${k} ${v || '아직 정하지 않음'}`;
     return {
       url: cv.toDataURL('image/png'),
-      alt: `우리 가족 대피계획 요약 그림. 불이 나면 먼저: ${first || 'A4 계획서를 보세요.'} ` +
-        `만나는 곳: ${meet('불이 나면', p.meet.fire)}, ${meet('지진이 나면', p.meet.quake)}. 119 불·구조·구급.`
+      alt: `우리 가족 대피계획 요약 그림. ${mine.title || '불이 나면 먼저'}: ${first || 'A4 계획서를 보세요.'} ` +
+        (other.lines.length ? `${other.title}: ${other.lines.join(' ')} ` : '') +
+        `만나는 곳: ${meet('불이 나면', p.meet.fire)}, ${meet('지진이 나면', p.meet.quake)}. 119 불·구조·구급.`,
+      size: Math.max(size, 48), fits: L.end <= BOTTOM
     };
   }
+  P.summary = summary;   // tools/인쇄시험.js 가 답 조합마다 요약 그림이 1080x1920 안에 들어가는지 본다
 
   /* ── 화면들 ── */
   const SCREENS = {
@@ -295,8 +318,8 @@
 
     시설(n) {
       // 그림 → 답 단추가 스크롤 없이 한 화면에. 설명·참고는 '○○이 뭐예요?'를 눌러 펼친다
-      const label = P.FACILITY_LABEL[n], desc = P.screenItem('화면.시설.' + n, S.a).lines;
-      return `<p class="kicker">우리 집 피난시설 찾기 · ${P.FACILITIES.indexOf(n) + 1} / ${P.FACILITIES.length}</p>
+      const label = P.FACILITY_LABEL[n], desc = P.screenItem('화면.시설.' + n, S.a).lines, fs = P.askedFacilities(S.a);
+      return `<p class="kicker">우리 집 피난시설 찾기 · ${fs.indexOf(n) + 1} / ${fs.length}</p>
         <h1 id="q" tabindex="-1">우리 집에 ${esc(P.subj(label))} 있나요?</h1>
         ${facArt(n, label)}
         <details class="more"><summary>${esc(P.subj(label))} 뭐예요?</summary>
@@ -305,6 +328,7 @@
           <p class="help">발코니와 창가를 직접 살펴보세요.</p>
         </details>
         ${tilesQ('시설.' + n, ['있어요', '없어요', '모르겠어요'], 'q')}
+        ${n === fs[fs.length - 1] ? note('알아 두세요', P.screenText('화면.완강기건너뜀', S.a)) : ''}
         ${nextBtn('다음', !!S.a.시설[n])}`;
     },
 
@@ -323,7 +347,7 @@
         <div class="choices tiles" role="group" aria-labelledby="q">${choice('소화기', '있어요', '있어요', { sym: '있어요' })}${choice('소화기', '없어요', '없어요', { next: 1, sym: '없어요' })}</div>
         ${a.소화기 === '있어요' ? `<section class="sub"><h2 id="q2" tabindex="-1">소화기는 어디에 있어요?</h2>
           ${choicesQ('소화기위치', ['현관', '주방', '거실', '모름'], 'two', 'q2')}</section>` : ''}
-        ${note('알아 두세요', tip)}
+        ${note('알아 두세요', tip, tip.includes('압력계') ? '소화기-압력계' : '')}
         ${nextBtn('다음', a.소화기 === '없어요' || (a.소화기 === '있어요' && !!a.소화기위치))}`;
     },
 
@@ -388,7 +412,7 @@
         <p class="kicker">완성!</p>
         <h1 id="q" tabindex="-1">우리 가족 대피계획이 나왔어요</h1>
         <ul class="key3">
-          <li>${FLAME}<div><span>불이 나면 먼저</span><b>${esc(id ? P.screenText(id, S.a) : 'A4 계획서의 「불이 나면」을 보세요')}</b></div></li>
+          <li>${FLAME}<div>${id ? pic(id.replace('요약.', '').replace('.', '-'), 'act') : ''}<span>불이 나면 먼저</span><b>${esc(id ? P.screenText(id, S.a) : 'A4 계획서의 「불이 나면」을 보세요')}</b></div></li>
           <li>${PIN}<div><span>만나는 곳</span><b>불: ${esc(p.meet.fire || none)}</b><b>지진: ${esc(p.meet.quake || none)}</b></div></li>
           <li>${PHONE}<div><span>전화</span><b>119 불·구조·구급</b></div></li>
         </ul>
