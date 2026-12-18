@@ -5,7 +5,9 @@
    점검 주소: index.html?mg=번호&auto=win(또는 lose) → 그 게임을 열고 저절로 성공/실패 화면까지 간다. ?선 → 바닥·가림선 보기
    설정: 소리 · 천천히 모드 · 글씨 크게 · 가벼운 화면(해상도 1배, 그림자·시차 층 생략 — 판 중에 28fps 밑이면 저절로 켬)
    결과: 점수 · 오늘 배운 행동요령(틀린 것 먼저) · 인증서(js/인증서.js, 이름은 저장·전송 없음) · 웹판(http)에서만 공유
-   개인정보를 모으거나 보내지 않는다. localStorage 에는 '안전해용.게임.' 으로 시작하는 설정·최고 점수만. */
+   행사 모드: 주소 끝에 ?행사 (한 판 최대 2분) 또는 ?행사=90 (초). 시간이 다 되면 그 판을 마치고 결과로.
+     결과에서 별명(3~6자)으로 '오늘의 순위'(이 기기에만, 날짜가 바뀌면 새로) · 1분 동안 손대지 않으면 처음으로 · 설정에 직원용 지우기
+   개인정보를 모으거나 보내지 않는다. localStorage 에는 '안전해용.게임.' 으로 시작하는 설정·최고 점수(행사 모드는 오늘의 별명 순위)만. */
 (function () {
   'use strict';
 
@@ -30,7 +32,8 @@
   G.천천히 = 저장.읽기('천천히') === '1';
   G.크게 = 저장.읽기('크게') === '1';
   G.가벼움 = 저장.읽기('가벼움') === '1';
-  const 설정 = window.우리시설정 || {};   // 공통/우리시-설정.js — 깨지거나 없으면 모두 빈칸처럼
+  const 설정 = window.우리시설정 || {};
+  const 행사 = Q.has('행사') ? Math.max(30, +Q.get('행사') || 120) : 0;   // 한 판 최대 시간(초), 0 = 행사 모드 아님   // 공통/우리시-설정.js — 깨지거나 없으면 모두 빈칸처럼
 
   /* ── 화면 크기 ── */
   let DPR = 1;
@@ -88,7 +91,7 @@
 
   function 도전시작() {
     G.소리깨우기(); 시연 = false; 배움 = null;
-    도전 = { 하트: 하트수, 점수: 0, 판수: 0, 단계: 0, 기록: [], 이전: null };
+    도전 = { 하트: 하트수, 점수: 0, 판수: 0, 단계: 0, 기록: [], 이전: null, 시작: performance.now() };
     다음판();
   }
 
@@ -120,7 +123,7 @@
       if (++배움.차례 < 목록.length) return 시작판(목록[배움.차례], 0, false);
       끝난주제.add(배움.주제); return 마을열기();
     }
-    if (도전.하트 <= 0) return 결과();
+    if (도전.하트 <= 0 || 행사남은() <= 0) return 결과();
     다음판();
   }
 
@@ -139,12 +142,51 @@
     const 한것 = new Set(도전.기록.map(r => r.mg));
     마지막 = { 점수: 도전.점수, 성공: 도전.기록.filter(r => r.맞음).length, 판수: 도전.기록.length,
       분야: G.인증서.분야들.filter(f => [...한것].some(m => m.분야 === f)), 명령어: [...한것].map(m => G.문구(m).명령어) };
+    올린 = false; $('rankForm').hidden = !행사 || !도전.점수; $('rankName').value = ''; $('rankMsg').textContent = '';
+    순위보이기();
     보이기('result');
   }
+
+  /* ── 행사 모드: 오늘의 순위(이 기기에만) ── */
+  const 오늘 = () => new Date().toLocaleDateString('en-CA');   // YYYY-MM-DD(이 기기 시각)
+  const 행사남은 = () => (행사 && 도전 ? 행사 - (performance.now() - 도전.시작) / 1000 : Infinity);
+  let 올린 = false, 내자리 = -1;
+  function 순위() {
+    try { const o = JSON.parse(저장.읽기('순위')); if (o && o.날 === 오늘() && Array.isArray(o.목록)) return o.목록; } catch (e) { /* 깨졌으면 새로 */ }
+    return [];
+  }
+  function 순위보이기() {
+    const 목록 = 행사 ? 순위() : [];
+    const 줄 = 목록.slice(0, 10).map((r, i) => `<li${i === 내자리 ? ' class="me"' : ''}><b>${i + 1}등</b><span>${esc(r.별명)}</span>${r.점수}점</li>`).join('');
+    for (const id of ['rankStart', 'rankList']) { $(id).innerHTML = 줄; $(id).hidden = !목록.length; }
+    $('rankTitle').hidden = !목록.length;
+    $('rankClear').hidden = !행사;
+  }
+  $('rankForm').onsubmit = e => {
+    e.preventDefault();
+    const 별명 = $('rankName').value.trim().replace(/\s+/g, ' ');
+    if ([...별명].length < 3) { $('rankMsg').textContent = '별명은 3~6자로 써 주세요.'; return; }
+    if (올린 || !도전 || !도전.점수) return;
+    const 목록 = 순위(); 목록.push({ 별명, 점수: 도전.점수 });
+    목록.sort((a, b) => b.점수 - a.점수);
+    내자리 = 목록.findIndex(r => r.별명 === 별명 && r.점수 === 도전.점수);
+    저장.쓰기('순위', JSON.stringify({ 날: 오늘(), 목록: 목록.slice(0, 10) }));
+    올린 = true; $('rankForm').hidden = true;
+    순위보이기(); 내자리 = -1;
+  };
+  $('rankClear').onclick = () => {
+    if (prompt('직원용: 오늘의 순위와 최고 점수를 지워요. 지우려면 「지우기」라고 쓰세요.') !== '지우기') return;
+    저장.쓰기('순위', ''); 저장.쓰기('최고', '0'); $('best').textContent = 0; 순위보이기();
+  };
+  // 1분 동안 손대지 않으면 처음으로(다음 사람이 앞사람 별명·점수 입력칸을 보지 않게). 판 중에는 세지 않음
+  let 손댐 = performance.now();
+  for (const ev of ['pointerdown', 'keydown', 'input']) addEventListener(ev, () => { 손댐 = performance.now(); }, true);
+  if (행사) setInterval(() => { if (!['시작', '명령', '판', '성공', '아차'].includes(모드) && performance.now() - 손댐 > 60000) 처음(); }, 1000);
 
   function 처음() {
     모드 = '시작'; 판 = null; 도전 = null; 시연 = false; 배움 = null; $('hud').hidden = true;
     $('best').textContent = +저장.읽기('최고') || 0;
+    순위보이기();
     보이기('start');
   }
 
@@ -172,14 +214,18 @@
   }
 
   /* ── HUD: 하트 · 점수 · 남은 시간 ── */
-  let 앞하트 = -1, 앞점수 = -1;
+  let 앞하트 = -1, 앞점수 = -1, 앞초 = -1;
   function hud(강제) {
     if (!판) return;
     $('timeBar').style.transform = `scaleX(${판.남은 / 판.시간})`;
     if (배움) { $('score').textContent = G.마을.주제[배움.주제].분야 + ' ' + (배움.차례 + 1) + '/' + G.마을.게임들(배움.주제).length; return; }
     if (!도전) return;
     if (강제 || 도전.하트 !== 앞하트) { 앞하트 = 도전.하트; $('hearts').innerHTML = [0, 1, 2].map(i => 하트(i < 도전.하트)).join(''); $('hearts').setAttribute('aria-label', '하트 ' + 도전.하트 + '개'); }
-    if (강제 || 도전.점수 !== 앞점수) { 앞점수 = 도전.점수; $('score').textContent = 도전.점수 + '점'; }
+    const 초 = Math.max(0, Math.ceil(행사남은()));
+    if (강제 || 도전.점수 !== 앞점수 || (행사 && 초 !== 앞초)) {
+      앞점수 = 도전.점수; 앞초 = 초;
+      $('score').textContent = (행사 ? `${Math.floor(초 / 60)}:${String(초 % 60).padStart(2, '0')} · ` : '') + 도전.점수 + '점';
+    }
   }
 
   /* ── 매 프레임 ── */
@@ -321,7 +367,7 @@
   addEventListener('visibilitychange', () => { if (document.hidden && 모드 === '판' && 시연) 목록열기(); });
 
   /* ── 시작 ── */
-  $('ver').textContent = 'v' + G.버전;
+  $('ver').textContent = 'v' + G.버전 + (행사 ? ` · 행사 모드(한 판 ${행사}초)` : '');
   const 기관줄 = [설정.기관표시, 설정.문의처].filter(Boolean).join(' · ');   // 비어 있으면 줄을 숨김
   $('org').hidden = !기관줄; $('org').textContent = 기관줄;
   처음();

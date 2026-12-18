@@ -43,6 +43,14 @@ GUIDE = f'''안전해용! 안전 미니게임 — 교육용 v{VERSION}
 - 어르신·저학년은 설정에서 「천천히 모드」를 켜세요. 가슴압박 박자(1분에 100~120번)는 어떤 모드에서도 같아요.
 - 시연·검수: 제목을 세 번 누르거나 키보드 A → 미니게임 목록에서 바로 실행.
 
+■ 행사 부스에서
+「행사 부스용 열기 (한 판 2분).html」로 여세요.
+- 한 판은 최대 2분. 시간이 다 되면 그 판을 마치고 결과로 가요(웹판은 주소 끝에 ?행사, 90초면 ?행사=90).
+- 결과에서 별명(3~6자)을 쓰면 「오늘의 순위」에 올라가요. 실제 이름은 쓰지 말라고 안내해 주세요.
+  순위는 이 기기에만 남고, 날짜가 바뀌면 새로 시작해요.
+- 1분 동안 손대지 않으면 처음 화면으로 돌아가요.
+- 행사가 끝나면 설정 → 「오늘의 순위 · 최고 점수 지우기 (직원용)」 → 「지우기」라고 써서 지워요.
+
 ■ 함께 든 것
 「우리 집 대피계획 열기.html」 — 질문에 답하면 우리 가족 대피계획서 한 장이 나오는 도구(게임 시작 화면의 단추와 같아요).
 
@@ -140,6 +148,7 @@ def main():
     shutil.rmtree(edu, ignore_errors=True)
     build(edu, edu_patch)
     (edu / '안전해용 게임 열기.html').write_text(D.OPENER.format(title='안전해용!', url='게임/index.html'), encoding='utf-8')
+    (edu / '행사 부스용 열기 (한 판 2분).html').write_text(D.OPENER.format(title='안전해용! (행사 부스용)', url='게임/index.html?행사'), encoding='utf-8')
     (edu / '우리 집 대피계획 열기.html').write_text(D.OPENER.format(title='우리 집 대피계획', url='대피계획/index.html'), encoding='utf-8')
     (edu / '사용 안내.txt').write_text(GUIDE, encoding='utf-8-sig')
     bad = [f'{p.relative_to(edu)}: {m.group(0)}' for p in sorted(edu.rglob('*')) if p.suffix in D.TEXT

@@ -34,7 +34,7 @@ const 모으기 = 이름 => (모음 = 모은글.get(이름) || 모은글.set(이
   // localStorage 에는 설정과 최고 점수만 — 이름 같은 입력값을 저장하는 줄이 생기면 여기서 걸린다
   const 흐름 = fs.readFileSync(path.join(ROOT, '게임/js/흐름.js'), 'utf8');
   const 키들 = [...흐름.matchAll(/저장\.쓰기\('([^']+)'/g)].map(m => m[1]);
-  ok(키들.length && 키들.every(k => ['최고', '소리', '천천히', '크게', '가벼움'].includes(k)), 'localStorage 키는 설정·최고 점수만: ' + 키들);
+  ok(키들.length && 키들.every(k => ['최고', '소리', '천천히', '크게', '가벼움', '순위'].includes(k)), 'localStorage 키는 설정·최고 점수·행사 순위만: ' + 키들);
   ok(!/localStorage\.setItem\((?!'안전해용\.게임\.' \+ k)/.test(흐름) && !/fetch\(|XMLHttpRequest|sendBeacon/.test(흐름), '저장·전송은 저장.쓰기 한 곳만, 바깥 전송 없음');
 }
 

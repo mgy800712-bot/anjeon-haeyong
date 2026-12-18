@@ -52,7 +52,13 @@ async function main() {
     }
     ws.close();
     if (오류.length) throw new Error('스크립트 오류:\n  ' + 오류.join('\n  '));
-  } finally {
+  } finally {   // 엣지 끄기: 띄운 프로세스만 끄면 자식 프로세스가 남아 다음 실행이 옛 창에 붙는다 → 브라우저에 닫으라고 한다
+    try {
+      const b = new WebSocket((await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json()).webSocketDebuggerUrl);
+      await new Promise((ok, no) => { b.onopen = ok; b.onerror = no; });
+      b.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
+      await wait(800);
+    } catch (e) { /* 이미 꺼짐 */ }
     proc.kill();
   }
 }
