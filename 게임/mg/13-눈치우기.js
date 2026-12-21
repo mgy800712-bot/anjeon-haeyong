@@ -25,6 +25,8 @@
     },
     자리: s => { const v = 뷰(), 남 = []; s.눈.forEach((n, k) => { if (n) 남.push(v.점(...칸가운데(k % 열, Math.floor(k / 열)))); }); return { 남은칸: 남, 경사로: v.점(...경사로) }; },
 
+    // 할 일 손가락 힌트(흐름.js 가 처음과 멈췄을 때 그림): 점 · 끌어(끌기) · 꾹(누르고 있기) · 늦게(고르는 게 배울 내용이라 3초 멈췄을 때만)
+    힌트(s) { const a = this.자리(s); const 보임 = a.남은칸.filter(q => q[0] > 30 && q[0] < G.W - 30); if (this.치움(s) < 다치움) return 보임.length ? { 점: 보임[0], 끌어: 보임[Math.min(4, 보임.length - 1)] } : null; return { 점: a.경사로 }; },
     준비(s) { s.t = 0; s.눈 = Array(열 * 행).fill(1); s.문지름 = false; s.붓 = null; s.뿌림 = 0; s.알갱이 = []; s.힌트 = 0; s.쓱 = 0; },
     치움: s => 1 - s.눈.reduce((a, b) => a + b, 0) / s.눈.length,
     문지르기(s, p) {

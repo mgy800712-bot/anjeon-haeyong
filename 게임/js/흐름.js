@@ -1,6 +1,8 @@
 /* 안전해용 게임 — 흐름: 시작 → 명령어 → 미니게임 → 성공 / 아차! 3초 전 → … → 결과
-   주제별 배우기: 마을(js/마을.js)에서 건물을 고르면 그 주제 게임을 차례로, 시간 넉넉히(×1.5), 성공해도 행동요령 카드
-   천천히 모드(설정): 시간 1.8배 · 빨라짐 없음 · 글씨·버튼 크게. 가슴압박 박자는 그대로(게임 안 상수)
+   템포(제한시간 배율·빨라짐·명령어 읽는 시간)는 틀.js 의 G.템포 한곳에서 정한다
+   판은 처음 손댈 때까지 시간이 흐르지 않고, 게임마다 '힌트'(손가락)로 할 일을 보여 준다(처음, 그리고 1.5초 동안 멈췄을 때)
+   주제별 배우기: 마을(js/마을.js)에서 건물을 고르면 그 주제 게임을 차례로, 시간 넉넉히, 성공해도 행동요령 카드
+   천천히 모드(설정): 시간 더 넉넉히 · 빨라짐 없음 · 글씨·버튼 크게. 가슴압박 박자는 그대로(게임 안 상수)
    시연 모드: 제목을 세 번 누르거나 키보드 A → 미니게임 목록에서 바로 실행
    점검 주소: index.html?mg=번호&auto=win(또는 lose) → 그 게임을 열고 저절로 성공/실패 화면까지 간다. ?선 → 바닥·가림선 보기
    설정: 소리 · 천천히 모드 · 글씨 크게 · 가벼운 화면(해상도 1배, 그림자·시차 층 생략 — 판 중에 28fps 밑이면 저절로 켬)
@@ -19,8 +21,8 @@
     읽기: k => { try { return localStorage.getItem('안전해용.게임.' + k); } catch (e) { return null; } },
     쓰기: (k, v) => { try { localStorage.setItem('안전해용.게임.' + k, v); } catch (e) { /* 저장 못 해도 계속 */ } }
   };
-  const 성공시간 = 0.9, 아차자동 = 4, 하트수 = 3;
-  const 명령시간 = () => (G.천천히 || 배움 ? 1.2 : 0.8);
+  const T = G.템포, 성공시간 = 0.9, 하트수 = 3;
+  const 명령시간 = () => (G.천천히 || 배움 ? T.명령천천히 : T.명령);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const O = '<svg class="mk ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="3.4"/></svg>';
   const X = '<svg class="mk no" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>';
@@ -60,9 +62,8 @@
   function 보이기(id) { for (const e of document.querySelectorAll('.ov')) e.classList.toggle('on', e.id === id); }
 
   function 판만들기(mg, 단계) {
-    // 4판마다 제한시간 ×0.9, 그 게임 기본 시간의 60% 밑으로는 줄이지 않는다. 천천히 ×1.8, 배우기 ×1.5
-    const 시간 = mg.시간 * (G.천천히 ? 1.8 : 배움 ? 1.5 : 1) * Math.max(Math.pow(0.9, 단계), 0.6);
-    const p = { mg, s: {}, 시간, 남은: 시간, t: 0, 문구: G.문구(mg) };
+    const 시간 = mg.시간 * (G.천천히 ? T.천천히 : 배움 ? T.배움 : T.도전) * Math.max(Math.pow(T.빨라짐, 단계), T.가장빠름);
+    const p = { mg, s: {}, 시간, 남은: 시간, t: 0, 문구: G.문구(mg), 손댐: !!자동 };
     p.성공 = () => 끝(p, null);
     p.아차 = 키 => 끝(p, 키 || '시간');
     G.카메라.줌 = 1; G.카메라.흔들 = 0;
@@ -84,7 +85,7 @@
     const 후보 = G.목록.length > 1 ? G.목록.filter(m => m !== 도전.이전) : G.목록;   // 같은 게임 연속 금지
     const mg = 후보[Math.floor(Math.random() * 후보.length)];
     도전.이전 = mg; 도전.판수++;
-    const 단계 = G.천천히 ? 0 : Math.floor((도전.판수 - 1) / 4);   // 천천히 모드는 빨라지지 않는다
+    const 단계 = G.천천히 ? 0 : Math.floor((도전.판수 - 1) / T.빨라짐간격);   // 천천히 모드는 빨라지지 않는다
     시작판(mg, 단계, 단계 > 도전.단계);
     도전.단계 = 단계;
   }
@@ -178,10 +179,10 @@
     if (prompt('직원용: 오늘의 순위와 최고 점수를 지워요. 지우려면 「지우기」라고 쓰세요.') !== '지우기') return;
     저장.쓰기('순위', ''); 저장.쓰기('최고', '0'); $('best').textContent = 0; 순위보이기();
   };
-  // 1분 동안 손대지 않으면 처음으로(다음 사람이 앞사람 별명·점수 입력칸을 보지 않게). 판 중에는 세지 않음
+  // 1분 동안 손대지 않으면 처음으로(다음 사람이 앞사람 별명·점수 입력칸을 보지 않게). 판 중에는 세지 않음 — 단 손대기 전 멈춰 있는 판은 셈
   let 손댐 = performance.now();
   for (const ev of ['pointerdown', 'keydown', 'input']) addEventListener(ev, () => { 손댐 = performance.now(); }, true);
-  if (행사) setInterval(() => { if (!['시작', '명령', '판', '성공', '아차'].includes(모드) && performance.now() - 손댐 > 60000) 처음(); }, 1000);
+  if (행사) setInterval(() => { const 멈춘판 = 모드 === '판' && 판 && !판.손댐; if ((멈춘판 || !['시작', '명령', '판', '성공', '아차'].includes(모드)) && performance.now() - 손댐 > 60000) 처음(); }, 1000);
 
   function 처음() {
     모드 = '시작'; 판 = null; 도전 = null; 시연 = false; 배움 = null; $('hud').hidden = true;
@@ -242,15 +243,17 @@
       G.카메라.줌 = 1 + 0.08 * Math.sin(Math.min(1, 모드t / 명령시간()) * Math.PI);   // 명령어가 나올 때 줌인
       if (모드t >= 명령시간()) { 모드 = '판'; 모드t = 0; G.카메라.줌 = 1; 보이기(null); }
     } else if (모드 === '판') {
-      판.t += dt; 판.남은 = Math.max(0, 판.시간 - 판.t);
-      판.mg.갱신(판.s, dt, 판);
-      if (모드 === '판' && 자동 && 판.t > 0.4) { if (자동 === 'win') 판.성공(); else 판.아차(Object.keys(판.문구.아차)[0]); }
-      if (모드 === '판' && 판.남은 <= 0) { if (판.mg.시간끝) 판.mg.시간끝(판.s, 판); else 판.아차('시간'); }
+      if (판.손댐) {   // 처음 손댈 때까지는 멈춰 있다(무엇을 할지 보는 동안 시간이 가지 않게)
+        판.t += dt; 판.남은 = Math.max(0, 판.시간 - 판.t);
+        판.mg.갱신(판.s, dt, 판);
+        if (모드 === '판' && 자동 && 판.t > 0.4) { if (자동 === 'win') 판.성공(); else 판.아차(Object.keys(판.문구.아차)[0]); }
+        if (모드 === '판' && 판.남은 <= 0) { if (판.mg.시간끝) 판.mg.시간끝(판.s, 판); else 판.아차('시간'); }
+      }
       hud(false);
     } else if (모드 === '들어감' && 모드t >= (G.조용히 ? 0.2 : 0.7)) {
       배움 = { 주제: 들어갈, 차례: 0 }; 시작판(G.마을.게임들(들어갈)[0], 0, false);
     } else if (모드 === '성공' && !자동 && 모드t >= 성공시간) 계속();
-    else if (모드 === '아차' && !자동 && !배움 && 모드t >= 아차자동) 계속();   // 배우기는 카드를 다 읽고 눌러서 넘긴다
+    else if (모드 === '아차' && !자동 && !배움 && 모드t >= T.아차) 계속();   // 배우기는 카드를 다 읽고 눌러서 넘긴다
     그리기(now / 1000);
     requestAnimationFrame(프레임);
   }
@@ -276,6 +279,10 @@
     g.translate(-G.W / 2, -G.H / 2);
     판.mg.그리기(판.s, g, 판);
     g.restore();
+    if (모드 === '판' && !누름 && 판.mg.힌트) {   // 처음엔 바로, 그다음엔 1.5초(고르는 단계는 3초) 손을 안 대면
+      const h = 판.mg.힌트(판.s), 쉰 = (performance.now() - 손댐) / 1000;
+      if (h && 쉰 > (h.늦게 ? 3 : 판.손댐 ? 1.5 : 0)) G.손가락(g, h, t);
+    }
   }
 
   /* ── 입력: 터치·마우스(포인터) ── */
@@ -285,7 +292,7 @@
     G.소리깨우기();
     if (모드 === '마을') { const i = G.마을.고르기(점(e)); if (i >= 0) 주제고르기(i); return; }
     if (모드 !== '판') return;
-    누름 = true; try { cv.setPointerCapture(e.pointerId); } catch (er) { /* 무시 */ }
+    누름 = true; 판.손댐 = true; try { cv.setPointerCapture(e.pointerId); } catch (er) { /* 무시 */ }
     if (판.mg.누름) 판.mg.누름(판.s, 점(e), 판);
   });
   cv.addEventListener('pointermove', e => { if (누름 && 모드 === '판' && 판.mg.끌기) 판.mg.끌기(판.s, 점(e), 판); });
@@ -301,7 +308,7 @@
     if (모드 === '판') {
       if (k === 'Escape' && 시연) return 목록열기();
       if (k === 'Escape' && 배움) return 마을열기();
-      if (게임키(k)) { e.preventDefault(); if (!e.repeat && 판.mg.키) 판.mg.키(판.s, k, true, 판); }
+      if (게임키(k)) { e.preventDefault(); 판.손댐 = true; if (!e.repeat && 판.mg.키) 판.mg.키(판.s, k, true, 판); }
       return;
     }
     if ((모드 === '시작' || 모드 === '결과') && (k === 'a' || k === 'A')) return 목록열기();
