@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#FBF4EA">
 <script>/* 기기 점검: 주소 끝에 ?점검 → 스크립트 오류를 알림 창으로(폰에는 콘솔이 없어서). 어디로도 보내지 않음 */
 if(new URLSearchParams(location.search).has('점검')){onerror=function(m,s,l){alert('오류: '+m+' ('+String(s).split('/').pop()+' '+l+'줄)')};onunhandledrejection=function(e){alert('오류: '+e.reason)}}</script>
-<link rel="stylesheet" href="../공통/색.css?v=0.8.2">
+<link rel="stylesheet" href="../공통/색.css?v=0.8.3">
 <style>
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -182,6 +182,17 @@ a.btn.plan { display: inline-flex; align-items: center; text-decoration: none; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 700; }
 .check input { width: 24px; height: 24px; }
 
+@media (max-height: 760px) {   /* 작은 폰의 아차 카드: 배울 말이 단추에 가리지 않게 단추를 한 줄로 */
+  .aha-top { padding: 14px 14px 6px; gap: 6px; }
+  .aha-did { padding: 8px 14px; }
+  .aha-card { max-height: 76%; padding: 12px 16px; }
+  #ahaHow { margin: 6px 0 4px; font-size: 18px; line-height: 1.4; }
+  #stage.slow #ahaHow, #stage.big #ahaHow { font-size: 20px; }
+  .aha-btns { margin-top: 6px; flex-wrap: nowrap; }
+  #stage .aha-btns .btn { min-width: 0; min-height: 56px; padding: 0 14px; font-size: 20px; }
+  #stage .aha-btns .btn.main { flex: 1; font-size: 22px; }
+  #ahaCheer { display: none; }
+}
 @media (prefers-reduced-motion: reduce) { #cmdWord, #tip, #pause.yes, #tipPips i, #resNew, .aha-did { animation: none; } }
 </style>
 </head>
@@ -288,25 +299,25 @@ a.btn.plan { display: inline-flex; align-items: center; text-decoration: none; }
   </section>
 </div>
 <noscript><p>이 게임은 자바스크립트가 켜져 있어야 동작해요.</p></noscript>
-<script src="../공통/행동요령.js?v=0.8.2"></script>
-<script src="../공통/우리시-설정.js?v=0.8.2"></script>
-<script src="img/목록.js?v=0.8.2"></script>
-<script src="js/틀.js?v=0.8.2"></script>
-<script src="js/마을.js?v=0.8.2"></script>
-<script src="js/인증서.js?v=0.8.2"></script>
-<script src="mg/01-소화기.js?v=0.8.2"></script>
-<script src="mg/02-연기대피.js?v=0.8.2"></script>
-<script src="mg/03-아파트화재.js?v=0.8.2"></script>
-<script src="mg/04-지진.js?v=0.8.2"></script>
-<script src="mg/05-잠가용.js?v=0.8.2"></script>
-<script src="mg/06-밖으로.js?v=0.8.2"></script>
-<script src="mg/07-도움요청.js?v=0.8.2"></script>
-<script src="mg/08-가슴압박.js?v=0.8.2"></script>
-<script src="mg/09-자동심장충격기.js?v=0.8.2"></script>
-<script src="mg/10-빙판길.js?v=0.8.2"></script>
-<script src="mg/11-난방기.js?v=0.8.2"></script>
-<script src="mg/12-블랙아이스.js?v=0.8.2"></script>
-<script src="mg/13-눈치우기.js?v=0.8.2"></script>
-<script src="js/흐름.js?v=0.8.2"></script>
+<script src="../공통/행동요령.js?v=0.8.3"></script>
+<script src="../공통/우리시-설정.js?v=0.8.3"></script>
+<script src="img/목록.js?v=0.8.3"></script>
+<script src="js/틀.js?v=0.8.3"></script>
+<script src="js/마을.js?v=0.8.3"></script>
+<script src="js/인증서.js?v=0.8.3"></script>
+<script src="mg/01-소화기.js?v=0.8.3"></script>
+<script src="mg/02-연기대피.js?v=0.8.3"></script>
+<script src="mg/03-아파트화재.js?v=0.8.3"></script>
+<script src="mg/04-지진.js?v=0.8.3"></script>
+<script src="mg/05-잠가용.js?v=0.8.3"></script>
+<script src="mg/06-밖으로.js?v=0.8.3"></script>
+<script src="mg/07-도움요청.js?v=0.8.3"></script>
+<script src="mg/08-가슴압박.js?v=0.8.3"></script>
+<script src="mg/09-자동심장충격기.js?v=0.8.3"></script>
+<script src="mg/10-빙판길.js?v=0.8.3"></script>
+<script src="mg/11-난방기.js?v=0.8.3"></script>
+<script src="mg/12-블랙아이스.js?v=0.8.3"></script>
+<script src="mg/13-눈치우기.js?v=0.8.3"></script>
+<script src="js/흐름.js?v=0.8.3"></script>
 </body>
 </html>

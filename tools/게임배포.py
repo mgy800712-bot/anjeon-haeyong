@@ -6,6 +6,7 @@
 #      웹판 첫 주소는 저장소의 index.html(게임·대피계획 고르는 화면)로 바꾼다.
 #      배포/웹판 은 tools/배포.py 가 만드는 대피계획 웹판이다(같은 GitHub Pages 주소). 그 안에 게임만 더하므로 배포.py 를 먼저 돌린다.
 #   3) 검수표 PDF — tools/게임검수표.html → 배포/게임 검수표 v….pdf (A4 가로, 안전정책과·용인소방서에 보낼 것)
+#      검수 요청서 PDF — tools/검수요청서.html → 배포/검수 요청서.pdf (검수표 두 개와 함께 보내는 A4 한 장)
 #   py -3 tools/게임배포.py --올리기  → 위를 만든 뒤 배포/웹판(대피계획+게임)을 gh-pages 에 올린다(=웹판 갱신, 공개됨).
 import html
 import re
@@ -115,16 +116,17 @@ def og_image(dst):
     bg.save(dst, quality=85, optimize=True, progressive=True)
 
 
-def review_pdf():
+def review_pdf(원본, 이름):
     exe = next((p for p in (r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
                             r'C:\Program Files\Google\Chrome\Application\chrome.exe') if Path(p).exists()), None)
     if not exe:
         return '엣지·크롬이 없어 건너뜀'
-    out = OUT / f'게임 검수표 v{VERSION}.pdf'
+    out = OUT / 이름
+    out.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
         subprocess.run([exe, '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
                         f'--user-data-dir={profile}', '--no-pdf-header-footer', f'--print-to-pdf={out}',
-                        (ROOT / 'tools/게임검수표.html').as_uri()], check=True, capture_output=True, timeout=120)
+                        (ROOT / 원본).as_uri()], check=True, capture_output=True, timeout=120)
         for _ in range(600):   # 엣지는 PDF를 조금 뒤에 다 쓴다(배포.py 와 같음)
             if out.exists() and out.read_bytes().rstrip().endswith(b'%%EOF'):
                 break
@@ -188,7 +190,8 @@ def main():
     # 3) 검수표 PDF
     for old in OUT.glob('게임 검수표 v*.pdf'):
         old.unlink()
-    print('검수표:', review_pdf())
+    print('검수표:', review_pdf('tools/게임검수표.html', f'게임 검수표 v{VERSION}.pdf'))
+    print('검수 요청서:', review_pdf('tools/검수요청서.html', '검수 요청서.pdf'))
 
     if '--올리기' in sys.argv[1:]:
         print('웹판 올리기:', D.publish(web))

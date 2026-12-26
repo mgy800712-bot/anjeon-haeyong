@@ -274,6 +274,7 @@ if (process.argv.includes('--검수표') && !fail) console.log('검수표: ' + �
 
 /* 검수표: 게임마다 화면 문구(명령어·상황·이렇게 해요·아차·게임 속 안내 글) + 출처 + 검수 상태 + 의견 칸. A4 가로로 인쇄 */
 function 검수표() {
+  const 근거 = require('./게임근거.js');
   const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const 칸 = '<span class="box"></span>맞음 <span class="box"></span>고침';
   const 줄 = (구분, 글) => `<tr><th>${구분}</th><td>${글}</td><td class="chk">${칸}</td><td></td></tr>`;
@@ -288,6 +289,7 @@ function 검수표() {
       + T.이렇게.map((s, i) => 줄('이렇게 해요 ' + (i + 1), e(s))).join('')
       + Object.entries(T.아차).map(([k, s]) => 줄(`아차 (${e(k)})`, e(s))).join('')
       + 줄('게임 속 안내 글', 안내.length ? '<ul>' + 안내.map(s => `<li>${e(s)}</li>`).join('') + '</ul>' : '(없음)')
+      + `<tr><th>근거 자료</th><td colspan="3"><ul class="src">${근거[m.번호].map(([이름, 글, 주소]) => `<li><b>${e(이름)}</b> “${e(글)}” <small>${e(주소)}</small></li>`).join('')}</ul></td></tr>`
       + (m.검수메모 ? `<tr><th class="need">확인해 주실 점</th><td colspan="3">${e(m.검수메모)}<span class="write"></span></td></tr>` : '')
       + '</tbody>';
   }).join('\n');
@@ -304,7 +306,7 @@ function 검수표() {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>「안전해용!」 게임 문구 검수표</title>
 <!-- node tools/게임점검.js --검수표 가 만든다(손으로 고치지 말 것). 문구는 게임/mg/*.js 와 공통/행동요령.js, 게임 속 안내 글은 점검 봇이 끝까지 해 보며 화면에 쓴 글. 브라우저로 열어 Ctrl+P(A4 가로) -->
-${틀.replace('</style>', '  .chk { white-space: nowrap; font-size: 10pt; }\n  tbody.game { break-inside: auto; }\n  td ul { columns: 2; }\n</style>')}
+${틀.replace('</style>', '  .chk { white-space: nowrap; font-size: 10pt; }\n  tbody.game { break-inside: auto; }\n  td ul { columns: 2; }\n  td ul.src { columns: 1; }\n  .src small { word-break: break-all; color: #555; }\n</style>')}
 </head>
 <body>
 <h1>「안전해용!」 게임 문구 검수표</h1>
@@ -314,6 +316,7 @@ ${틀.replace('</style>', '  .chk { white-space: nowrap; font-size: 10pt; }\n  t
   <ol>
     <li>문구마다 <span class="box"></span>맞음 / <span class="box"></span>고침 에 표시하고, 오른쪽 칸에 의견(고칠 점)을 적어 주세요. 초등 3학년이 읽을 수 있는 쉬운 말인지도 봐 주세요.</li>
     <li><span class="must">검수 필수</span> 게임(${G.목록.filter(m => m.검수필수).map(m => m.번호).join('·')}번)은 꼭 확인해 주세요. <b class="need">확인해 주실 점</b> 줄에 여쭐 것을 적었어요.</li>
+    <li><b>근거 자료</b> 줄은 만든 사람이 공식 자료를 열어 대조한 것이에요(원문 구절과 주소). 전문가 검수를 대신하지 않아요.</li>
     <li>「아차」는 실패했을 때 「아차! 3초 전」 화면 왼쪽에 나오는 글, 「이렇게 해요」는 오른쪽에 출처와 함께 나오는 글이에요.</li>
     <li>「게임 속 안내 글」은 점검 프로그램이 게임을 끝까지 해 보며 화면에 나온 글을 모은 것이에요(바뀌는 숫자는 뺌).</li>
     <li>확인이 끝나면 담당자가 <code>공통/행동요령.js</code>에 게임 문구를 옮기고 검수를 "검수 완료"로 바꿉니다.</li>
