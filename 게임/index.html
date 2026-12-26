@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>안전해용! — 안전 미니게임</title>
+<meta name="description" content="짧은 안전 미니게임이 연달아 나와요. 한 판 할 때마다 행동요령이 손에 익어요.">
+<meta name="theme-color" content="#FBF4EA">
+<script>/* 기기 점검: 주소 끝에 ?점검 → 스크립트 오류를 알림 창으로(폰에는 콘솔이 없어서). 어디로도 보내지 않음 */
+if(new URLSearchParams(location.search).has('점검')){onerror=function(m,s,l){alert('오류: '+m+' ('+String(s).split('/').pop()+' '+l+'줄)')};onunhandledrejection=function(e){alert('오류: '+e.reason)}}</script>
+<link rel="stylesheet" href="../공통/색.css?v=0.8.2">
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  display: flex; justify-content: center; align-items: center; overflow: hidden;
+  background: linear-gradient(160deg, var(--sky), var(--dusk));
+  color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent;
+  font: 18px/1.5 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+}
+/* 세로 9:16 한 장. 폰은 화면을 꽉 채우고, PC·태블릿 가로 화면은 가운데 + 양옆 흐린 배경 */
+#stage {
+  position: relative; overflow: hidden; container-type: inline-size;
+  width: min(100vw, calc(100vh * 9 / 16)); height: 100vh;
+  width: min(100vw, calc(100dvh * 9 / 16)); height: 100dvh;
+  background: var(--bg); box-shadow: 0 0 48px rgba(51, 36, 26, .25); user-select: none; -webkit-user-select: none;
+}
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+.ov { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px 20px; text-align: center; }
+.ov.on { display: flex; }
+h1, h2, p { margin: 0; }
+.btn {
+  min-height: 52px; min-width: 48px; padding: 0 22px; border: 2px solid var(--line-strong); border-radius: 16px;
+  background: var(--surface); color: var(--ink); font-family: inherit; font-weight: 700; font-size: 19px; line-height: 1.2; cursor: pointer;
+}
+.btn.main { min-width: 220px; min-height: 64px; border: 0; background: var(--accent); color: #fff; font-size: 24px; box-shadow: 0 4px 0 #7E3422; }
+.btn:focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; }
+.mk { width: 1.4em; height: 1.4em; flex: none; }
+.mk.ok { color: #2E7D5B; } .mk.no { color: var(--accent); }
+
+/* 시작 */
+#start { background: linear-gradient(rgba(251,244,234,0) 30%, rgba(251,244,234,.85) 70%); justify-content: flex-end; padding-bottom: 12vh; }
+#title { font-size: 56px; font-size: clamp(44px, 15cqw, 72px); line-height: 1.1; color: var(--accent); text-shadow: 0 3px 0 #fff, 0 0 18px #fff; cursor: default; margin-bottom: auto; margin-top: 9vh; }
+#start .sub { font-weight: 800; font-size: 17px; background: rgba(255,255,255,.9); border-radius: 16px; padding: 8px 12px; }
+.small { min-height: 48px; font-size: 18px; padding: 0 16px; }
+.foot { font-size: 15px; color: var(--ink-soft); }
+
+/* 게임 위 머리줄 */
+#hud { position: absolute; left: 0; right: 0; top: 0; padding: 10px 14px 0; pointer-events: none; }
+#hud .row { display: flex; justify-content: space-between; align-items: center; min-height: 34px; }
+#hearts { display: flex; gap: 4px; }
+.heart { width: 30px; height: 30px; fill: #D9564A; stroke: #fff; stroke-width: 2; }
+.heart.off { fill: rgba(51,36,26,.18); }
+#score { font-weight: 800; font-size: 20px; text-shadow: 0 0 6px #fff, 0 0 6px #fff; }
+#timeWrap { margin-top: 6px; height: 10px; border-radius: 5px; background: rgba(51,36,26,.15); overflow: hidden; }
+/* 하는 중 설명 띠 */
+#tip { margin: 8px 0 0; padding: 7px 14px; background: #fff; border: 3px solid #2E7D5B; border-radius: 14px; font-weight: 800; font-size: 18px; line-height: 1.35; text-align: center; text-wrap: balance; box-shadow: 0 4px 12px rgba(51,36,26,.18); animation: pop .2s ease-out both; }
+#stage.slow #tip, #stage.big #tip { font-size: 20px; }
+#tip { position: relative; }
+#tipPips { position: absolute; left: 0; right: 0; bottom: -10px; display: flex; justify-content: center; gap: 6px; }
+#tipPips i { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid #2E7D5B; }
+#tipPips i.on { background: #2E7D5B; animation: pop .25s ease-out both; }
+#pause { margin: 0 auto; white-space: nowrap; font-weight: 800; font-size: 16px; color: #fff; background: #2E7D5B; border-radius: 999px; padding: 3px 12px; }
+#pause.yes { font-size: 19px; background: #D98A2B; animation: pop .25s ease-out both; }
+#timeBar { height: 100%; background: var(--accent); transform-origin: left; }
+
+/* 명령어 */
+#cmd { pointer-events: none; justify-content: center; }
+#cmd.read { pointer-events: auto; overflow: auto; justify-content: safe center; gap: 10px; padding: 16px; background: rgba(251,244,234,.72); }
+#cmd.read #cmdWord { font-size: clamp(48px, 16cqw, 80px); }
+#cmdStep { font-weight: 800; font-size: 18px; color: var(--ink-soft); background: rgba(255,255,255,.92); border-radius: 999px; padding: 2px 14px; }
+#cmdRead { width: 100%; background: var(--surface); border-radius: 22px; padding: 16px 18px 18px; box-shadow: 0 6px 20px rgba(51,36,26,.18); }
+#cmdRead h2 { display: flex; align-items: center; gap: 8px; font-size: 20px; }
+#cmdHow { margin: 8px 0 14px; padding-left: 1.2em; text-align: left; font-size: 19px; font-weight: 600; }
+#cmdHow li + li { margin-top: 6px; }
+#cmdRead .play { padding-top: 10px; border-top: 2px dashed var(--line); color: #1D5FB8; }
+#cmdPlay { margin: 6px 0 12px; padding-left: 1.3em; text-align: left; font-size: 18px; font-weight: 600; }
+#cmdPlay li::marker { font-weight: 900; color: #1D5FB8; }
+#cmdGo { position: sticky; bottom: 0; }
+@media (max-height: 760px) {   /* 작은 폰: 설명이 한 화면에 들어오게 촘촘히 */
+  #cmd.read { gap: 6px; padding: 10px 14px; }
+  #cmd.read #cmdWord { font-size: 42px; }
+  #cmdRead { padding: 12px 16px 14px; }
+  #cmdHow { margin: 4px 0 8px; font-size: 17px; line-height: 1.4; }
+  #cmdPlay { margin: 4px 0 8px; font-size: 17px; line-height: 1.4; }
+  #cmdRead .play { padding-top: 6px; }
+  #cmdRead .btn.main { min-height: 56px; }
+}
+#cmdWord {
+  font-weight: 900; font-size: 76px; font-size: clamp(60px, 22cqw, 110px); line-height: 1.05; color: var(--accent);
+  -webkit-text-stroke: 3px #fff; paint-order: stroke fill; text-shadow: 0 5px 0 rgba(51,36,26,.25); animation: pop .25s ease-out both;
+}
+#cmdSit { font-weight: 800; font-size: 22px; text-wrap: balance; background: rgba(255,255,255,.92); border-radius: 24px; padding: 6px 18px; }
+#cmdFast { font-weight: 900; font-size: 22px; color: #fff; background: var(--quake); border-radius: 999px; padding: 4px 16px; }
+@keyframes pop { from { transform: scale(.55); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* 아차! 3초 전: 위는 멈춘 장면 + 방금 한 행동, 아래는 이렇게 해요 (가로 화면은 좌우) */
+#aha { justify-content: space-between; padding: 0; gap: 0; background: rgba(51,36,26,.12); }
+.aha-top { padding: 64px 16px 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.aha-tag { font-weight: 900; font-size: 26px; color: #fff; background: var(--accent); border-radius: 12px; padding: 4px 16px; }
+.aha-did { display: flex; align-items: center; gap: 12px; text-align: left; background: #fff; border: 4px solid var(--accent); border-radius: 18px; padding: 12px 16px; max-width: 100%;
+  box-shadow: 0 5px 0 #7E3422, 0 12px 28px rgba(51,36,26,.3); animation: pop .25s ease-out both; }   /* 틀린 까닭: 한눈에(굵은 테두리 · 빨간 X 동그라미) */
+.aha-did .mk.no { width: 44px; height: 44px; padding: 8px; border-radius: 50%; background: var(--accent); color: #fff; }
+.aha-did small { display: block; font-size: 16px; color: var(--accent); font-weight: 900; }
+.aha-did b { display: block; font-size: 24px; font-weight: 900; line-height: 1.35; }
+.aha-card { width: 100%; max-height: 64%; overflow: auto; background: var(--surface); border-radius: 22px 22px 0 0; padding: 18px 20px 20px; text-align: left; box-shadow: 0 -6px 20px rgba(51,36,26,.18); }
+.aha-card h2 { display: flex; align-items: center; gap: 8px; font-size: 22px; }
+#ahaHow { margin: 10px 0 8px; padding-left: 1.2em; font-size: 19px; font-weight: 600; }
+#ahaHow li + li { margin-top: 6px; }
+.src { font-size: 15px; color: var(--ink-soft); }
+.aha-btns { margin-top: 12px; position: sticky; bottom: 0; background: var(--surface); }
+#ahaCheer { width: 100%; text-align: center; font-weight: 800; font-size: 18px; color: #2E7D5B; }
+#resNew { font-weight: 900; font-size: 20px; color: #fff; background: #D98A2B; border-radius: 999px; padding: 3px 16px; animation: pop .3s ease-out both; }
+#resMsg { font-weight: 800; color: #2E7D5B; text-wrap: balance; }
+
+/* 결과 */
+#result { background: var(--bg); justify-content: flex-start; padding-top: 32px; overflow: auto; }
+.score-big { font-size: 64px; font-weight: 900; color: var(--accent); line-height: 1; }
+#resList { list-style: none; margin: 0; padding: 0; width: 100%; text-align: left; display: grid; gap: 8px; }
+#resList li { display: flex; gap: 10px; align-items: flex-start; background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 18px; }
+#resList li.no { border-color: #E2A28F; }
+/* 인증서 — 그림 한 장(캔버스로 그림)을 보여 주고, 인쇄할 때는 그 그림만 A4 한 장에 */
+.rank { width: 100%; max-width: 340px; margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 18px; }
+.rank li { display: flex; gap: 10px; padding: 6px 12px; background: var(--surface); border: 2px solid var(--line); border-radius: 12px; }
+.rank li b { min-width: 2.2em; } .rank li span { flex: 1; text-align: left; overflow-wrap: anywhere; } .rank li.me { border-color: var(--line-strong); font-weight: 800; }
+[hidden] { display: none !important; }
+#rankForm { width: 100%; display: flex; flex-direction: column; gap: 6px; text-align: left; font-weight: 700; }
+#rankForm small { font-weight: 500; font-size: 15px; color: var(--ink-soft); }
+#rankForm div { display: flex; gap: 8px; }
+#rankName { flex: 1; min-width: 0; min-height: 48px; padding: 0 12px; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; }
+#cert { background: var(--bg); justify-content: flex-start; overflow: auto; padding-top: 24px; }
+#cert label { width: 100%; text-align: left; font-weight: 700; }
+#cert small { font-weight: 500; font-size: 15px; color: var(--ink-soft); }
+#certName { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 0 12px; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); font-family: inherit; font-weight: 700; font-size: 20px; }
+#certImg { height: min(52dvh, 452px); width: auto; max-width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(51,36,26,.2); }
+@media print {
+  @page { size: A4 portrait; margin: 8mm; }
+  html, body { height: auto; overflow: visible; display: block; background: #fff; }
+  #stage { container-type: normal; overflow: visible; width: auto; height: auto; box-shadow: none; background: none; }
+  #stage > :not(#cert), #cert > :not(#certImg) { display: none !important; }
+  #cert { position: static; display: block; padding: 0; }
+  #certImg { display: block; width: 100%; box-shadow: none; border-radius: 0; }
+}
+a.btn.plan { display: inline-flex; align-items: center; text-decoration: none; }
+.btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+/* 배우기: 잘했어요 카드 */
+#aha.good { background: rgba(46,125,91,.1); }
+#aha.good .aha-tag { background: #2E7D5B; }
+#aha.good .aha-did { display: none; }
+#aha.good #ahaNext { min-width: 220px; min-height: 64px; border: 0; background: #2E7D5B; color: #fff; font-size: 24px; }
+
+/* 설정 */
+#settings { background: var(--bg); gap: 18px; }
+#settings .check { align-self: stretch; text-align: left; font-size: 20px; }
+#settings small { font-weight: 500; font-size: 16px; color: var(--ink-soft); }
+
+/* 마을: 위 제목, 아래 주제 단추 — 가운데는 비워 캔버스 마을이 보이게(건물을 눌러도 된다) */
+#town { justify-content: space-between; pointer-events: none; padding: 18px 14px; }
+#town > * { pointer-events: auto; }
+#town h2 { font-size: 26px; text-shadow: 0 0 8px #fff, 0 0 8px #fff; }
+#town .foot { font-weight: 700; text-shadow: 0 0 6px #fff; margin-bottom: auto; }
+#townBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+#townBtns .btn { display: flex; align-items: center; gap: 6px; text-align: left; padding: 6px 12px; background: rgba(255,255,255,.94); }
+#townBtns small { display: block; font-weight: 600; color: var(--ink-soft); font-size: 15px; }
+#townBtns .btn:disabled { opacity: .5; }
+
+/* 천천히 모드: 글씨·버튼 크게 */
+#stage.slow, #stage.big { font-size: 21px; }
+#stage.slow .btn, #stage.big .btn { min-height: 60px; font-size: 22px; }
+#stage.slow .btn.main, #stage.big .btn.main { min-height: 72px; font-size: 27px; }
+#stage.slow #ahaHow, #stage.big #ahaHow { font-size: 22px; }
+#stage.slow .aha-did b, #stage.big .aha-did b { font-size: 27px; }
+#stage.slow #resList li, #stage.big #resList li { font-size: 21px; }
+
+/* 시연 */
+#demo { background: var(--bg); justify-content: flex-start; padding-top: 28px; overflow: auto; }
+#demoList { display: grid; gap: 8px; width: 100%; }
+#demoList .btn { text-align: left; display: flex; align-items: center; gap: 10px; }
+#demoList .no { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 800; flex: none; }
+#demoList small { color: var(--ink-soft); font-weight: 600; margin-left: auto; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 700; }
+.check input { width: 24px; height: 24px; }
+
+@media (prefers-reduced-motion: reduce) { #cmdWord, #tip, #pause.yes, #tipPips i, #resNew, .aha-did { animation: none; } }
+</style>
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="안전해용!">
+<meta property="og:title" content="안전해용! 3초 안전 미니게임">
+<meta property="og:description" content="불·지진·응급처치·겨울 안전을 몇 초짜리 게임으로 연습해요. 설치·가입 없이, 개인정보를 모으지 않아요.">
+<meta property="og:url" content="https://mgy800712-bot.github.io/anjeon-haeyong/%EA%B2%8C%EC%9E%84/">
+<meta property="og:image" content="https://mgy800712-bot.github.io/anjeon-haeyong/%EA%B2%8C%EC%9E%84/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="소화기로 불 끄기 · 안전 마을 · 쓰러진 사람 도움 요청 게임 화면">
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+
+  <div id="hud" hidden>
+    <div class="row"><div id="hearts" role="img"></div><div id="pause" hidden>손대면 시작해요</div><div id="score" aria-live="polite"></div></div>
+    <div id="timeWrap" aria-hidden="true"><div id="timeBar"></div></div>
+    <div id="tip" hidden><p id="tipText" aria-live="polite"></p><span id="tipPips" aria-hidden="true"></span></div>
+  </div>
+
+  <section id="start" class="ov on" aria-labelledby="title">
+    <h1 id="title">안전해용!</h1>
+    <p class="sub">13가지 안전 행동을 게임으로 익혀요<br>틀려도 바로 다시 해 볼 수 있어요</p>
+    <button id="go" class="btn main">도전</button>
+    <p>최고 점수 <b id="best">0</b>점</p>
+    <ol id="rankStart" class="rank" hidden aria-label="오늘의 순위"></ol>
+    <div class="btns"><button id="learn" class="btn">주제별 배우기</button><button id="setOpen" class="btn">설정</button></div>
+    <a class="btn plan" href="../대피계획/index.html">우리 집 대피계획 만들기</a>
+    <p class="foot" id="org" hidden></p>
+    <p class="foot">개인정보를 모으지 않아요 · <span id="ver"></span></p>
+  </section>
+
+  <section id="cmd" class="ov" aria-live="assertive">
+    <p id="cmdStep" hidden></p>
+    <p id="cmdFast" hidden>빨라져요!</p>
+    <p id="cmdWord"></p>
+    <p id="cmdSit"></p>
+    <div id="cmdRead" hidden>
+      <h2><svg class="mk ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="3.4"/></svg>이렇게 해요</h2>
+      <ul id="cmdHow"></ul>
+      <h2 class="play"><svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>게임 하는 법</h2>
+      <ol id="cmdPlay"></ol>
+      <button id="cmdGo" class="btn main">시작</button>
+    </div>
+  </section>
+
+  <section id="aha" class="ov" role="dialog" aria-labelledby="ahaTag">
+    <div class="aha-top">
+      <p class="aha-tag" id="ahaTag">아차! 3초 전</p>
+      <p class="aha-did"><svg class="mk no" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>
+        <span><small>방금 한 행동</small><b id="ahaDid"></b></span></p>
+    </div>
+    <div class="aha-card">
+      <h2><svg class="mk ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="3.4"/></svg>이렇게 해요</h2>
+      <ul id="ahaHow"></ul>
+      <p id="ahaSrc" class="src"></p>
+      <div class="btns aha-btns"><p id="ahaCheer" hidden></p><button id="ahaRetry" class="btn main">다시 해 보기</button><button id="ahaNext" class="btn">계속</button></div>
+    </div>
+  </section>
+
+  <section id="result" class="ov" aria-labelledby="resTitle">
+    <h2 id="resTitle">오늘의 점수</h2>
+    <p id="resNew" hidden>최고 기록!</p>
+    <p class="score-big"><span id="resScore">0</span><small style="font-size:28px">점</small></p>
+    <p id="resMsg"></p>
+    <p>성공 <b id="resRounds"></b> · 최고 <b id="resBest">0</b>점</p>
+    <div class="btns"><button id="certOpen" class="btn">인증서</button><button id="again" class="btn main">다시</button><button id="home" class="btn">처음으로</button><button id="share" class="btn" hidden>공유</button></div>
+    <form id="rankForm" hidden>
+      <label for="rankName">오늘의 순위에 올리기 <small>별명 3~6자 · 실제 이름은 쓰지 마세요 · 이 기기에만 남아요</small></label>
+      <div><input id="rankName" maxlength="6" autocomplete="off" spellcheck="false"><button class="btn main">올리기</button></div>
+      <p id="rankMsg" class="foot" aria-live="polite"></p>
+    </form>
+    <h2 id="rankTitle" style="font-size:20px;align-self:flex-start" hidden>오늘의 순위</h2>
+    <ol id="rankList" class="rank" hidden></ol>
+    <h2 style="font-size:20px;align-self:flex-start">오늘 배운 행동요령</h2>
+    <ul id="resList"></ul>
+    <a class="btn plan" href="../대피계획/index.html">우리 집 대피계획 만들기</a>
+  </section>
+
+  <section id="cert" class="ov" aria-labelledby="certTitle">
+    <h2 id="certTitle">인증서</h2>
+    <label>이름 <small>쓰지 않아도 돼요 · 어디에도 저장하지 않아요</small><input id="certName" maxlength="12" autocomplete="off" spellcheck="false"></label>
+    <img id="certImg" alt="안전해용 인증서 그림">
+    <p class="foot">그림을 길게 누르면 저장할 수도 있어요</p>
+    <div class="btns"><button id="certPrint" class="btn">인쇄</button><button id="certSave" class="btn">그림 저장</button><button id="certClose" class="btn main">닫기</button></div>
+  </section>
+
+  <section id="settings" class="ov" aria-labelledby="setTitle">
+    <h2 id="setTitle">설정</h2>
+    <label class="check"><input type="checkbox" id="snd"> <span>소리<br><small>휴대폰 떨림도 함께 켜고 꺼요</small></span></label>
+    <label class="check"><input type="checkbox" id="slow"> <span>천천히 모드<br><small>시간이 넉넉하고, 빨라지지 않고, 글씨가 커져요</small></span></label>
+    <label class="check"><input type="checkbox" id="big"> 글씨 크게</label>
+    <label class="check"><input type="checkbox" id="lite"> <span>가벼운 화면<br><small>그림자와 겹친 층을 줄여요. 느린 기기에서는 저절로 켜져요</small></span></label>
+    <button id="rankClear" class="btn" hidden>오늘의 순위 · 최고 점수 지우기 (직원용)</button>
+    <button id="setClose" class="btn main">확인</button>
+  </section>
+
+  <section id="town" class="ov" aria-labelledby="townTitle">
+    <h2 id="townTitle">안전 마을</h2>
+    <p class="foot">건물을 누르면 그 주제를 차례로 배워요</p>
+    <div id="townBtns"></div>
+    <button id="townBack" class="btn">처음으로</button>
+  </section>
+
+  <section id="demo" class="ov" aria-labelledby="demoTitle">
+    <h2 id="demoTitle">시연 모드</h2>
+    <p class="foot">게임을 누르면 바로 시작해요. 끝나면 이 목록으로 돌아와요.</p>
+    <div id="demoList"></div>
+    <label class="check"><input type="checkbox" id="lines"> 바닥 영역·가림선 보기 (키보드 D)</label>
+    <button id="demoBack" class="btn">처음으로</button>
+  </section>
+</div>
+<noscript><p>이 게임은 자바스크립트가 켜져 있어야 동작해요.</p></noscript>
+<script src="../공통/행동요령.js?v=0.8.2"></script>
+<script src="../공통/우리시-설정.js?v=0.8.2"></script>
+<script src="img/목록.js?v=0.8.2"></script>
+<script src="js/틀.js?v=0.8.2"></script>
+<script src="js/마을.js?v=0.8.2"></script>
+<script src="js/인증서.js?v=0.8.2"></script>
+<script src="mg/01-소화기.js?v=0.8.2"></script>
+<script src="mg/02-연기대피.js?v=0.8.2"></script>
+<script src="mg/03-아파트화재.js?v=0.8.2"></script>
+<script src="mg/04-지진.js?v=0.8.2"></script>
+<script src="mg/05-잠가용.js?v=0.8.2"></script>
+<script src="mg/06-밖으로.js?v=0.8.2"></script>
+<script src="mg/07-도움요청.js?v=0.8.2"></script>
+<script src="mg/08-가슴압박.js?v=0.8.2"></script>
+<script src="mg/09-자동심장충격기.js?v=0.8.2"></script>
+<script src="mg/10-빙판길.js?v=0.8.2"></script>
+<script src="mg/11-난방기.js?v=0.8.2"></script>
+<script src="mg/12-블랙아이스.js?v=0.8.2"></script>
+<script src="mg/13-눈치우기.js?v=0.8.2"></script>
+<script src="js/흐름.js?v=0.8.2"></script>
+</body>
+</html>

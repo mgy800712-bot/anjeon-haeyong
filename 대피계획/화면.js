@@ -4,7 +4,7 @@
   'use strict';
 
   const P = window.대피계획;
-  const VERSION = '0.8.0';
+  const VERSION = '0.8.1';
   const KINSHIP = ['나', '엄마', '아빠', '할머니', '할아버지', '아이', '아기', '반려동물'];   // 그림: img/가족-○○
   // 위 진행 막대의 5단계 (화면 이름 앞부분으로 찾음). 단독주택은 피난시설 단계를 건너뛴다
   const STAGES = [['우리 집', ['집', '층']], ['피난시설', ['시설', '옥상']], ['소방시설', ['소화기', '감지기']], ['가족', ['가족']], ['만날 곳', ['만남']]];
@@ -421,7 +421,9 @@
         <div class="actions no-print">
           <button type="button" class="primary" data-do="print" data-key="print">${EVENT ? 'A4로 인쇄' : 'A4로 인쇄 · PDF 저장'}</button>
           ${EVENT ? '' /* 행사 기기에 파일(PDF·그림)이 남지 않게 인쇄만 */ : `<p class="help">인쇄 창에서 'PDF로 저장'을 고르면 파일로 저장돼요.</p>
-          <button type="button" class="secondary" data-do="summary" data-key="summary">폰에 저장할 요약 그림 만들기</button>`}
+          <button type="button" class="secondary" data-do="summary" data-key="summary">폰에 저장할 요약 그림 만들기</button>
+          ${game ? /* 새 창: 이 창의 계획서는 저장되지 않으니 그대로 둔다. 행사 기기는 1분 뒤 지워지는 이 창만 쓰게 숨김 */
+            `<a class="secondary" href="${esc(game)}" target="_blank" rel="noopener">게임으로 연습하기<span class="sr-only"> (새 창)</span></a>` : ''}`}
         </div>
         ${S.summary ? `<figure class="summary no-print">
           <figcaption id="summary-title" tabindex="-1"><b>폰 요약 그림</b> — 그림을 길게 눌러 사진에 저장하거나 아래 단추로 내려받으세요.</figcaption>
@@ -431,7 +433,6 @@
         <h2 class="plan-intro no-print">계획서 전체<small>A4 한 장으로 인쇄돼요</small></h2>
         ${planHtml(p)}
         <div class="actions no-print">
-          ${game ? `<a class="secondary" href="${esc(game)}">게임으로 연습하기</a>` : ''}
           <button type="button" class="secondary" data-do="restart" data-key="restart">처음부터</button>
         </div>`;
     }
