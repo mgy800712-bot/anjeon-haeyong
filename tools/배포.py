@@ -2,9 +2,9 @@
 #   1) 교육용 zip — 찾아가는 안전교육(강사 노트북)·행사 부스용. 인터넷 없이 동작하고, 바깥 주소가 0개인지 검사한다.
 #      설정 파일의 바깥 주소(대피소 찾기·게임 주소)는 비운다. 압축을 풀어 '우리 집 대피계획 열기.html'을 더블클릭.
 #   2) 웹판 — 대피계획/index.html 에 카톡 미리보기(og) 태그, 미리보기 그림 img/og.jpg(시작 그림을 1200×630으로 자름)
-#      웹판 첫 주소(index.html)는 대피계획/ 으로 넘긴다. 주소(WEB)가 있으면 포스터 QR(배포/포스터 QR.png·svg)도 만든다.
+#      웹판 첫 주소(index.html)는 대피계획/ 으로 넘긴다(게임배포.py 가 게임·대피계획을 고르는 화면으로 바꿈). 주소(WEB)가 있으면 포스터 QR(배포/포스터 QR.png·svg)도 만든다.
 #   3) 검수표 PDF — tools/검수표.html 을 엣지(없으면 크롬)로 A4 가로 PDF로 (안전정책과·용인소방서에 보낼 것)
-#   py -3 tools/배포.py --올리기  → 위를 만든 뒤 배포/웹판 을 GitHub 의 gh-pages 가지에 올린다(=웹판 갱신, 공개됨).
+#   올리기(공개)는 py -3 tools/게임배포.py --올리기 로 한다. 여기서 --올리기 를 쓰면 게임이 빠지므로, 웹에 게임이 있으면 멈춘다.
 # 결과는 저장소 안 배포/ (git에 넣지 않음). node tools/인쇄시험.js 가 배포/교육용 을 인터넷을 끊고 열어 본다.
 import html
 import os
@@ -139,6 +139,8 @@ def publish(web):
     git('add', '-A')
     tree = git('write-tree')
     parent = git('rev-parse', '-q', '--verify', 'refs/heads/gh-pages^{commit}', check=False)
+    if parent and git('ls-tree', parent, '게임') and not (web / '게임').exists():
+        raise SystemExit('올리지 않았어요: 이대로 올리면 웹에서 게임이 지워져요. py -3 tools/게임배포.py --올리기 를 쓰세요.')
     if parent and git('rev-parse', parent + '^{tree}') == tree:
         return '바뀐 것이 없어 올리지 않음'
     commit = git('commit-tree', tree, *(['-p', parent] if parent else []), '-m',

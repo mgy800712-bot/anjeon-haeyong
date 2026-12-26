@@ -3,6 +3,7 @@
 #   1) 교육용 zip — 배포/안전해용 게임 (교육용) v….zip. 인터넷 없이 동작하고 바깥 주소가 0개인지 검사한다.
 #      게임 안 '우리 집 대피계획 만들기' 단추가 열리도록 대피계획도 함께 넣는다(tools/배포.py 의 교육용과 같은 고침).
 #   2) 웹판 — 배포/웹판/게임/ : 카톡 미리보기(og) 태그 + 미리보기 그림 게임/img/og.jpg(실제 게임 화면 3장, tools/게임캡처.js).
+#      웹판 첫 주소는 저장소의 index.html(게임·대피계획 고르는 화면)로 바꾼다.
 #      배포/웹판 은 tools/배포.py 가 만드는 대피계획 웹판이다(같은 GitHub Pages 주소). 그 안에 게임만 더하므로 배포.py 를 먼저 돌린다.
 #   3) 검수표 PDF — tools/게임검수표.html → 배포/게임 검수표 v….pdf (A4 가로, 안전정책과·용인소방서에 보낼 것)
 #   py -3 tools/게임배포.py --올리기  → 위를 만든 뒤 배포/웹판(대피계획+게임)을 gh-pages 에 올린다(=웹판 갱신, 공개됨).
@@ -176,6 +177,11 @@ def main():
     shutil.rmtree(web / '게임', ignore_errors=True)
     build(web, web_patch)
     og_image(web / '게임/img/og.jpg')
+    첫화면 = (ROOT / 'index.html').read_text(encoding='utf-8')
+    (web / 'index.html').write_text(첫화면, encoding='utf-8')
+    없음 = [u for u in re.findall(r'(?:href=|url\()"([^":?]+)', 첫화면) if not (web / u).is_file()]
+    if 없음:
+        raise SystemExit(f'첫 화면이 가리키는 파일이 웹판에 없어요: {없음}')
     size = sum(p.stat().st_size for p in (web / '게임').rglob('*') if p.is_file())
     print(f'웹판: {(web / "게임").relative_to(ROOT)} ({size // 1024}KB) · og 미리보기 그림 1200×630 → {D.WEB}게임/')
 

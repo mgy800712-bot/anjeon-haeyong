@@ -1,11 +1,11 @@
 # 안전해용! · 우리 집 대피계획
 
-설치·가입 없이 폰과 컴퓨터에서 바로 쓰는 시민 안전교육 웹 도구 두 가지.
+설치·가입 없이 폰과 컴퓨터에서 바로 쓰는 시민 안전교육 웹 도구 두 가지. 첫 주소에서 골라요: https://mgy800712-bot.github.io/anjeon-haeyong/
 
 | 도구 | 써 보기 |
 |---|---|
 | **안전해용!** — 몸으로 익히는 안전 미니게임 13가지 | https://mgy800712-bot.github.io/anjeon-haeyong/%EA%B2%8C%EC%9E%84/ |
-| **우리 집 대피계획** — 5분이면 나오는 우리 가족 대피계획서 | https://mgy800712-bot.github.io/anjeon-haeyong/ |
+| **우리 집 대피계획** — 5분이면 나오는 우리 가족 대피계획서 | https://mgy800712-bot.github.io/anjeon-haeyong/%EB%8C%80%ED%94%BC%EA%B3%84%ED%9A%8D/ |
 
 > Two citizen safety-education web tools (Korean): 13 short safety mini-games, and a family evacuation planner that makes a one-page A4 fire & earthquake plan plus a phone summary image. No personal data is collected or sent. Plain HTML/CSS/JS, no libraries, works offline.
 
@@ -36,13 +36,14 @@
 
 ## 쓰는 법
 - 웹: 위 주소
-- 인터넷 없이: 폴더를 받아 `게임/index.html`이나 `대피계획/index.html`을 더블클릭(설치 없음)
+- 인터넷 없이: 폴더를 받아 `index.html`을 더블클릭(설치 없음)
 - 행사 부스: 주소 끝에 `?행사`
 - 기기 점검(대피계획): 주소 끝에 `?점검` — 오류가 나면 화면에 알림
 
 ## 폴더
 | 위치 | 내용 |
 |---|---|
+| `index.html` | 첫 화면(게임·대피계획 고르기) |
 | `게임/` | 틀·진행·안전 마을·인증서(`js/`), 미니게임 13종(`mg/`), 그림(`img/`) |
 | `대피계획/` | 화면(`화면.js`), 계획서 만들기(`계획.js`), 스타일, 그림(`img/`) |
 | `공통/행동요령.js` | 대피계획 안내 문구 47개 — 문구마다 출처·검수 상태·적용 조건 |
@@ -54,9 +55,9 @@
 ```
 node tools/점검.js              # 모든 답 조합(262,764가지) 계획서 점검
 node tools/인쇄시험.js          # 엣지·크롬으로 A4 1쪽·폰 화면·접근성·개인정보 시험
-py -3 tools/배포.py             # 교육용 zip·웹판·포스터 QR·검수표 PDF (--올리기: GitHub Pages)
+py -3 tools/배포.py             # 교육용 zip·웹판·포스터 QR·검수표 PDF
 node tools/게임점검.js          # 미니게임 13종을 봇으로 끝까지 돌려 점검
-py -3 tools/게임배포.py         # 게임 교육용 zip·웹판·검수표 PDF (배포.py 를 먼저)
+py -3 tools/게임배포.py         # 게임 교육용 zip·웹판·검수표 PDF (배포.py 를 먼저 · --올리기: GitHub Pages)
 py -3 tools/그림-변환.py        # 받은 그림 → 배경 투명·webp·그림 목록
 node tools/화면캡처.js <폴더>   # 소개용 화면 사진
 ```
