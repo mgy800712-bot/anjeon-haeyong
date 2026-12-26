@@ -1,36 +1,67 @@
-# 우리 집 대피계획
+# 안전해용! · 우리 집 대피계획
+
+설치·가입 없이 폰과 컴퓨터에서 바로 쓰는 시민 안전교육 웹 도구 두 가지.
+
+| 도구 | 써 보기 |
+|---|---|
+| **안전해용!** — 몸으로 익히는 안전 미니게임 13가지 | https://mgy800712-bot.github.io/anjeon-haeyong/%EA%B2%8C%EC%9E%84/ |
+| **우리 집 대피계획** — 5분이면 나오는 우리 가족 대피계획서 | https://mgy800712-bot.github.io/anjeon-haeyong/ |
+
+> Two citizen safety-education web tools (Korean): 13 short safety mini-games, and a family evacuation planner that makes a one-page A4 fire & earthquake plan plus a phone summary image. No personal data is collected or sent. Plain HTML/CSS/JS, no libraries, works offline.
+
+## 안전해용! (게임)
+
+[![안전해용! 게임 화면: 소화기, 안전 마을, 도움 요청](https://mgy800712-bot.github.io/anjeon-haeyong/%EA%B2%8C%EC%9E%84/img/og.jpg)](https://mgy800712-bot.github.io/anjeon-haeyong/%EA%B2%8C%EC%9E%84/)
+
+안전 행동을 짧은 게임으로 직접 해 보며 익혀요. 틀리면 왜 틀렸는지 알려 주고, 같은 게임을 바로 다시 할 수 있어요.
+
+| 주제 | 미니게임 |
+|---|---|
+| 화재 | 소화기 「꺼용!」 · 연기 대피 「낮춰용!」 · 아파트 화재 「살펴용!」 |
+| 지진 | 탁자 밑으로 「들어가용!」 · 가스와 전기 「잠가용!」 · 밖으로 「피해용!」 |
+| 응급처치 | 도움 요청 「불러용!」 · 가슴압박 「눌러용!」 · 자동심장충격기 「붙여용!」 |
+| 겨울 | 빙판길 「종종걸어용!」 · 난방기 「찾아용!」 · 블랙아이스 「줄여용!」 · 눈 치우기 「치워용!」 |
+
+- **도전**: 13가지가 차례대로 한 번씩 나와요. **주제별 배우기**: 안전 마을에서 주제를 골라 배워요.
+- **천천히 모드**(설정): 시간이 넉넉하고 글씨가 커져요. 가슴압박 박자(1분에 100~120번)는 그대로예요.
+- **행사 부스**: 주소 끝에 `?행사` — 한 판 2분, 별명으로 남기는 오늘의 순위, 1분 동안 손대지 않으면 처음 화면으로.
+- 게임의 「우리 집 대피계획 만들기」와 대피계획 결과의 「게임으로 연습하기」로 두 도구를 오갈 수 있어요.
+- 개인정보를 모으거나 보내지 않아요. 설정과 점수(행사 모드는 별명 순위까지)만 그 기기에 남아요.
+
+## 우리 집 대피계획
 
 질문에 5분 답하면 우리 집 구조와 가족에 맞춘 **A4 대피계획서 한 장**과 **폰 요약 그림**이 나오는 시민 안전교육 웹 도구.
 
-- 써 보기: https://mgy800712-bot.github.io/anjeon-haeyong/
 - 입력한 내용은 저장하지도 보내지도 않아요. 실명·전화번호 칸이 없고, 바깥 통계·광고 코드도 없어요.
-
-> A citizen safety-education tool (Korean). Answer picture-card questions about your home and family and get a one-page A4 fire & earthquake evacuation plan plus a phone summary image. No data is stored or sent. Plain HTML/CSS/JS, no libraries, works offline.
 
 ## 쓰는 법
 - 웹: 위 주소
-- 인터넷 없이: 폴더를 받아 `대피계획/index.html`을 더블클릭(설치 없음). 행사 부스는 `대피계획/index.html?행사`
-- 기기 점검: 주소 뒤에 `?점검` — 오류가 나면 화면에 알림
+- 인터넷 없이: 폴더를 받아 `게임/index.html`이나 `대피계획/index.html`을 더블클릭(설치 없음)
+- 행사 부스: 주소 끝에 `?행사`
+- 기기 점검(대피계획): 주소 끝에 `?점검` — 오류가 나면 화면에 알림
 
 ## 폴더
 | 위치 | 내용 |
 |---|---|
+| `게임/` | 틀·진행·안전 마을·인증서(`js/`), 미니게임 13종(`mg/`), 그림(`img/`) |
 | `대피계획/` | 화면(`화면.js`), 계획서 만들기(`계획.js`), 스타일, 그림(`img/`) |
-| `공통/행동요령.js` | 안내 문구 44개 — 문구마다 출처·검수 상태·적용 조건 |
+| `공통/행동요령.js` | 대피계획 안내 문구 47개 — 문구마다 출처·검수 상태·적용 조건 |
 | `공통/우리시-설정.js` | 대피소 찾기 링크 등 지역 설정 |
 | `tools/` | 점검·시험·배포·그림 변환·요청서·화면 캡처 도구 |
 | `assets/` | 그림 목록·Gemini 요청서·그림 원본 |
 
 ## 도구 (저장소 폴더에서)
 ```
-node tools/점검.js              # 모든 답 조합(175,176가지) 계획서 점검
+node tools/점검.js              # 모든 답 조합(262,764가지) 계획서 점검
 node tools/인쇄시험.js          # 엣지·크롬으로 A4 1쪽·폰 화면·접근성·개인정보 시험
 py -3 tools/배포.py             # 교육용 zip·웹판·포스터 QR·검수표 PDF (--올리기: GitHub Pages)
+node tools/게임점검.js          # 미니게임 13종을 봇으로 끝까지 돌려 점검
+py -3 tools/게임배포.py         # 게임 교육용 zip·웹판·검수표 PDF (배포.py 를 먼저)
 py -3 tools/그림-변환.py        # 받은 그림 → 배경 투명·webp·그림 목록
 node tools/화면캡처.js <폴더>   # 소개용 화면 사진
 ```
 
 ## 알아 둘 것
-- 안내 문구는 소방청·행정안전부 행동요령을 출처로 하지만 **전문가 검토 전 시안**이에요(계획서에도 표시).
+- 안내 문구는 소방청·행정안전부 행동요령, 2025 한국 심폐소생술 가이드라인 등을 출처로 하지만 **전문가 검토 전 시안**이에요(계획서에도 표시).
 - 그림: AI(Gemini)로 제작.
 - 시가 정식으로 채택한 도구가 아니에요.
