@@ -9,6 +9,7 @@
      18px보다 작은 글씨, 이름표 없는 단추·칸·그림을 찾는다. 그림 파일이 하나도 없을 때도 끝까지 가는지 본다.
    - 키보드만으로(Tab·Enter·스페이스) 끝까지 가는지, 공통/행동요령.js·우리시-설정.js 가 깨져도 끝까지 가는지 본다.
    - 행사 모드(?행사)에서 40초 알림 · 60초 뒤 처음으로 · 앞사람 답이 지워지는지, 기기 점검(?점검)에서 오류 알림이 뜨는지 본다.
+   - 설정에 게임 주소를 넣으면 결과 화면 위쪽에 「게임으로 연습하기」가 새 창 링크로 나오고, 행사 모드엔 없는지 본다.
    - 배포/교육용(py -3 tools/배포.py)이 있으면 인터넷을 끊고 file:// 로 열어 끝까지 간다.
    - 바깥 주소로 나간 요청이 0개인지, 저장한 것이 '글씨 크게' 하나뿐인지 본다. 콘솔 오류가 하나라도 있으면 실패.
    - 폴더를 안 주면 컴퓨터 임시 폴더의 '안전해용-시험'에 둔다. 하나라도 걸리면 실패(종료 코드 1). */
@@ -152,6 +153,7 @@ async function drive(a, audit) {
   };
   if (!!a.크게 !== document.documentElement.classList.contains('big')) document.getElementById('big').click();
   if (a.옥상질문) window.대피계획.settings.옥상대피로질문 = true;
+  if (a.게임) window.대피계획.settings.게임주소 = a.게임;
   await click('시작하기');
   await click(a.집);
   await type('#floor', String(a.층));
@@ -382,6 +384,19 @@ async function run(exe, port, out) {
     const ev = await evaluate(`(${eventMode})()`);
     if (ev.length) fail++;
     console.log(ev.length ? `실패  행사 모드:\n    ${ev.join('\n    ')}` : '통과  행사 모드: 인쇄만 · 40초 알림 · 60초 뒤 처음으로 · 앞사람 답 지움');
+
+    // 게임으로 연습하기: 설정에 게임 주소가 있으면 결과 위쪽(계획서 앞)에 새 창 링크(이 창의 계획서가 남게), 행사 모드엔 없음
+    const GAME = '../게임/index.html?주제=화재', gameCase = JSON.stringify(Object.assign({}, CASES[4], { 게임: GAME }));
+    const gameLink = `(a => a ? [a.getAttribute('href'), a.target, a.rel, !!(a.compareDocumentPosition(document.querySelector('.plan')) & 4)] : null)([...document.querySelectorAll('#screen a')].find(x => x.textContent.includes('게임으로 연습하기')))`;
+    await open('대피계획/index.html');
+    await evaluate(`(${drive})(${gameCase})`);
+    const gm = await evaluate(gameLink);
+    await open('대피계획/index.html', '?행사');
+    await evaluate(`(${drive})(${gameCase})`);
+    const gmEv = await evaluate(gameLink);
+    const okG = !!gm && gm[0] === GAME && gm[1] === '_blank' && gm[2].includes('noopener') && gm[3] && !gmEv;
+    if (!okG) fail++;
+    console.log(`${okG ? '통과' : '실패'}  게임 단추: ${gm ? `${gm[0]} · ${gm[1] === '_blank' ? '새 창' : '같은 창'} · ${gm[3] ? '계획서 앞' : '계획서 뒤'}` : '없음'} · 행사 모드 ${gmEv ? '있음' : '없음'}`);
 
     // 기기 점검(?점검, 콘솔이 없는 폰용): 맨 아래에 '점검 중'이 나오고, 스크립트 오류가 나면 알림 창이 뜬다
     await open('대피계획/index.html', '?점검');

@@ -71,7 +71,10 @@ def build(dst, patch):
         src, out = ROOT / f, dst / f
         out.parent.mkdir(parents=True, exist_ok=True)
         if src.suffix in TEXT:
-            out.write_text(patch(f, src.read_text(encoding='utf-8')), encoding='utf-8')
+            s = patch(f, src.read_text(encoding='utf-8'))
+            if f == '공통/우리시-설정.js' and not any(x.startswith('게임/') for x in FILES):
+                s = re.sub(r'(게임주소:\s*)"[^"]*"', r'\1""', s)   # 게임을 같이 싣지 않는 동안은 '게임으로 연습하기' 단추를 숨김
+            out.write_text(s, encoding='utf-8')
         else:
             shutil.copyfile(src, out)
 
@@ -139,7 +142,7 @@ def publish(web):
     if parent and git('rev-parse', parent + '^{tree}') == tree:
         return '바뀐 것이 없어 올리지 않음'
     commit = git('commit-tree', tree, *(['-p', parent] if parent else []), '-m',
-                 f'웹판 v{VERSION} (tools/배포.py --올리기)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>')
+                 f'웹판 v{VERSION} (tools/배포.py --올리기)\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>')
     git('update-ref', 'refs/heads/gh-pages', commit)
     git('push', 'origin', 'gh-pages')
     return f'gh-pages {commit[:7]} → {WEB} (GitHub가 1~2분 뒤 바꿈)'
