@@ -1,14 +1,72 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><title>우리 집 대피계획</title>
-<meta http-equiv="refresh" content="0; url=대피계획/"><meta property="og:type" content="website">
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>안전해용! · 우리 집 대피계획</title>
+<meta name="description" content="안전 행동을 게임으로 익히고, 우리 가족 대피계획서도 만들어요. 설치·가입 없이 바로 써요.">
+<meta name="theme-color" content="#FBF4EA">
+<!-- 웹판 첫 주소(포스터 QR이 가리키는 곳): 게임과 대피계획 중 고른다. tools/게임배포.py 가 그대로 웹판에 넣는다. 카톡 미리보기는 절대 주소만 읽음 -->
+<meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:site_name" content="우리 집 대피계획">
-<meta property="og:title" content="우리 가족 대피계획, 5분이면 만들어요">
-<meta property="og:description" content="질문에 답하면 우리 가족 맞춤 대피계획서 한 장이 나와요. 설치·가입 없이, 입력한 내용은 저장하지도 보내지도 않아요.">
-<meta property="og:url" content="https://mgy800712-bot.github.io/anjeon-haeyong/%EB%8C%80%ED%94%BC%EA%B3%84%ED%9A%8D/">
+<meta property="og:title" content="안전해용! · 우리 집 대피계획">
+<meta property="og:description" content="안전 행동을 게임으로 익히고, 우리 가족 대피계획서도 만들어요. 설치·가입 없이 바로 써요.">
+<meta property="og:url" content="https://mgy800712-bot.github.io/anjeon-haeyong/">
 <meta property="og:image" content="https://mgy800712-bot.github.io/anjeon-haeyong/%EB%8C%80%ED%94%BC%EA%B3%84%ED%9A%8D/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="아파트 단지 앞에서 대피계획을 함께 보는 가족 그림">
+<meta property="og:image:alt" content="아파트 단지 앞에 함께 있는 가족 그림">
+<link rel="stylesheet" href="공통/색.css?v=0.8.2">
+<style>
+* { box-sizing: border-box; }
+html { font-size: 112.5%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* 18px, 대피계획과 같음 */
+body {
+  margin: 0 auto; max-width: 60rem; min-height: 100vh; min-height: 100dvh; padding: 1rem; display: flex; flex-direction: column; gap: .8rem;
+  background: var(--bg); color: var(--ink); line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere;
+  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+}
+h1, h2, p { margin: 0; }
+h1 { font-size: 1.5rem; text-align: center; }
+/* 폰에서는 그림이 남는 높이만큼만 차지해 두 카드가 한 화면에 다 보인다 */
+main { flex: 1; display: grid; grid-auto-rows: minmax(min-content, 1fr); gap: .8rem; }
+.card {
+  display: flex; flex-direction: column; overflow: hidden; border: 2px solid var(--line-strong); border-radius: 20px;
+  background: var(--surface); color: inherit; text-decoration: none; box-shadow: 0 4px 12px rgba(51, 36, 26, .12);
+}
+.card:active { transform: translateY(1px); }
+.card:focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; }
+.pic { flex: 1 1 5.5rem; min-height: 5.5rem; background: var(--dusk) center / cover no-repeat; }
+.game .pic { background-image: url("게임/img/마을.webp"); background-position: 50% 45%; }
+.plan .pic { background-image: url("공통/img/시작-가족.webp"); background-position: 50% 96%; }
+.text { padding: .6rem 1rem .9rem; text-align: center; }
+h2 { font-size: 1.4rem; color: var(--accent); }
+.go {
+  display: flex; align-items: center; justify-content: center; min-height: 3rem; margin-top: .5rem; border-radius: 14px;
+  background: var(--accent); color: #fff; font-size: 1.15rem; font-weight: 800;
+}
+footer { text-align: center; color: var(--ink-soft); font-size: 1rem; }
+@media (min-width: 40rem) {
+  body { justify-content: center; gap: 1.5rem; }
+  h1 { font-size: 2rem; }
+  main { flex: none; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .pic { flex: none; aspect-ratio: 3 / 2; }
+}
+</style>
 </head>
-<body><p><a href="대피계획/">우리 집 대피계획 열기</a></p></body></html>
+<body>
+<h1>무엇을 해 볼까요?</h1>
+<main>
+  <a class="card game" href="게임/index.html">
+    <span class="pic"></span>
+    <div class="text"><h2>안전해용!</h2><p>안전 행동 13가지를 익혀요</p><span class="go">게임하기</span></div>
+  </a>
+  <a class="card plan" href="대피계획/index.html">
+    <span class="pic"></span>
+    <div class="text"><h2>우리 집 대피계획</h2><p>우리 가족 대피계획서를 만들어요</p><span class="go">계획서 만들기</span></div>
+  </a>
+</main>
+<footer>개인정보를 모으지 않아요<br>그림: AI(Gemini)로 제작</footer>
+<script>/* ?행사(행사 부스) · ?점검 을 붙여 열면 고른 도구에도 그대로 이어 준다 */
+document.querySelectorAll('a.card').forEach(function (a) { a.href += location.search; });</script>
+</body>
+</html>
