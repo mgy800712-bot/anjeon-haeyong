@@ -4,7 +4,7 @@
   'use strict';
 
   const G = window.게임 = {
-    버전: '0.6.2',
+    버전: '0.8.2',
     W: 360, H: 640,            // 게임 화면 크기(css px). 흐름.js 가 화면에 맞춰 바꾼다
     목록: [],                  // 등록된 미니게임(번호 순)
     카메라: { 줌: 1, 흔들: 0 }, // 흔들: 지진 때 화면 흔들림 크기(px)
@@ -16,12 +16,22 @@
   /* ── 미니게임 등록: mg/ 파일마다 G.미니게임({...}) 한 번. 파일만 추가하면 새 게임이 들어온다 ──
      번호·이름·분야·시간(초, 3~6) · 문구{명령어, 상황, 이렇게[], 출처, 아차{키: 문장}}
      준비(s, 판) · 갱신(s, dt, 판) · 그리기(s, g, 판) · 누름/끌기/뗌(s, 점, 판) · 키(s, 키이름, 눌림, 판) · 시간끝(s, 판)
+     방법[](손가락으로 무엇을 하는지, 1~2줄) · 걸음(s) → [해낸 수, 모두](설명 띠의 점과 칭찬. 다 해냈으면 시간이 끝나도 성공)
+     효과(s, dt)(없어도 됨: 특수효과만. 손대기 전에도 불리니 판정에 쓰는 값은 바꾸지 않는다)
      게임 안에서는 판.성공() 이나 판.아차('키') 만 부르면 하트·행동요령 카드·다음 판은 흐름.js 가 한다. */
   /* ── 템포: 제한시간은 각 게임의 기본 시간(3~6초) × 아래 배율. 시민 누구나 할 수 있게 넉넉히. 템포를 고칠 땐 여기만 ──
-     빨라짐간격판마다 ×빨라짐, 기본의 '도전×가장빠름' 밑으로는 줄지 않음 · 명령: 명령어·상황을 읽는 시간(초) · 아차: 카드가 저절로 넘어가는 시간(초)
+     빨라짐간격판마다 ×빨라짐, 기본의 '도전×가장빠름' 밑으로는 줄지 않음 · 명령: 명령어·상황을 읽는 시간(초)
      가슴압박 박자(1분에 100~120번)는 배율과 상관없이 늘 같다 */
-  G.템포 = { 도전: 1.5, 천천히: 2.5, 배움: 2.0, 빨라짐간격: 5, 빨라짐: 0.92, 가장빠름: 0.75, 명령: 1.6, 명령천천히: 2.2, 아차: 6 };
+  G.템포 = { 도전: 1.5, 천천히: 2.5, 배움: 2.0, 빨라짐간격: 5, 빨라짐: 0.92, 가장빠름: 0.75, 명령: 1.6, 명령천천히: 2.2 };
+  // 도전 순서: 13종을 한 번씩 다 한 뒤 다시 처음부터. 화재·지진·응급처치·겨울이 번갈아 나오고, 주제 안에서는 실제 순서대로(신고 → 압박 → 충격기)
+  G.차례표 = [11, 1, 4, 13, 7, 2, 12, 5, 8, 10, 3, 6, 9];
   G.미니게임 = def => { G.목록.push(def); G.목록.sort((a, b) => a.번호 - b.번호); };
+
+  // 시간이 다 됐을 때. 할 일을 다 해 놓고 마무리 장면이 도는 중이면 성공이다
+  G.시간다됨 = 판 => {
+    const m = 판.mg, [n, 모두] = m.걸음(판.s);
+    if (n >= 모두) 판.성공(); else if (m.시간끝) m.시간끝(판.s, 판); else 판.아차('시간');
+  };
 
   /* ── 문구: 공통/행동요령.js 에 '게임.<이름>' 아이디가 있으면 그 문구, 없거나 깨졌으면 게임 파일 안 기본 문구 ──
      게임.<이름>        제목 → 명령어, 줄 → 이렇게 해요, 출처
@@ -108,9 +118,9 @@
     g.drawImage(im, r.x, r.y, r.w, r.h); return r;
   };
   // 투명 그림 하나를 발끝(x, y) 기준 높이 h로 세워 그린다. 목록에 없거나 아직 안 불러졌으면 false → 부르는 쪽이 도형으로
-  G.세워 = (g, 이름, x, y, h, 뒤집기) => {
-    const im = G.그림(이름); if (!im) return false;
-    const w = h * im.naturalWidth / im.naturalHeight;
+  G.세워 = (g, 이름, x, y, h, 뒤집기, 테두리) => {   // 테두리 = 둘레에 두를 색(없어도 됨)
+    const im = 테두리 ? G.두른그림(이름, 테두리) : G.그림(이름); if (!im) return false;
+    const w = h * im.width / im.height;
     g.save(); g.translate(x, y); if (뒤집기) g.scale(-1, 1); g.drawImage(im, -w / 2, -h, w, h); g.restore(); return true;
   };
 
@@ -137,22 +147,63 @@
   // 화면 위 안내 글씨: 흰 테두리를 둘러 어떤 배경에서도 읽히게. 360px 폭에서 18px 이상
   G.글씨 = (g, t, x, y, 크기 = 20, 색 = '#33241A') => {
     g.font = `800 ${Math.max(18, 크기) * (G.천천히 || G.크게 ? 1.15 : 1)}px system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+    { const 넘침 = g.measureText(t).width / (G.W - 16); if (넘침 > 1) g.font = g.font.replace(/[\d.]+px/, v => parseFloat(v) / 넘침 + 'px'); }   // 좁은 화면에서 글이 잘리지 않게
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,.92)'; g.strokeText(t, x, y);
     g.fillStyle = 색; g.fillText(t, x, y);
   };
-  // 할 일 손가락 힌트 h = { 점, 끌어?, 꾹? }: 누를 곳에서 고리가 퍼지고, 끌기면 손끝이 그쪽으로 미끄러진다(1.4초에 한 번 — 깜빡임 기준 아래)
-  G.손가락 = (g, h, t) => {
-    const p = (t % 1.4) / 1.4, [x0, y0] = h.점, [x1, y1] = h.끌어 || h.점;
-    const e = h.끌어 ? Math.min(1, Math.max(0, (p - 0.15) / 0.6)) : 0, x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * e;
-    g.save(); g.lineCap = 'round';
-    if (h.끌어) { g.setLineDash([2, 10]); g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]); }
-    if (!h.끌어 || p < 0.2) { g.lineWidth = 4; g.strokeStyle = `rgba(255,255,255,${0.95 * (1 - p)})`; g.beginPath(); g.arc(x0, y0, 16 + 30 * p, 0, 7); g.stroke(); }
-    const 눌림 = h.끌어 ? 1 : 1 - 0.15 * Math.sin(p * Math.PI);   // 톡: 손끝이 살짝 눌렸다 올라옴
-    g.fillStyle = 'rgba(51,36,26,.78)'; g.strokeStyle = '#fff'; g.lineWidth = 4;
-    g.beginPath(); g.arc(x, y, 15 * 눌림, 0, 7); g.fill(); g.stroke();
-    if (h.꾹) G.글씨(g, '꾹', x, y - 34, 18);
+  /* ── 눈에 띄는 표시 ── 배경의 나무·살구색과 뚜렷이 다른 빨강 + 흰 테두리: 밝은 곳·어두운 곳, 아이·어르신 모두에게 보이게 */
+  G.빨강 = '#D92B1A'; G.초록 = '#1B8A4B';
+  // 두 겹 선: 길()이 놓은 선을 흰 테두리 위에 진한 색으로
+  G.겹선 = (g, 굵기, 색, 길) => { g.lineCap = g.lineJoin = 'round'; g.beginPath(); 길(); g.lineWidth = 굵기 + 7; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 굵기; g.strokeStyle = 색; g.stroke(); };
+  // '여기예요': 천천히 숨 쉬는 굵은 고리 + 이름표(말). r = 반지름 또는 [가로, 세로] · 아래 = 이름표를 고리 아래에
+  G.여기 = (g, x, y, r, 말, 아래) => {
+    const [rx, ry] = Array.isArray(r) ? r : [r, r], 숨 = 2.5 * Math.sin(G.때 * 4);
+    g.save();
+    G.겹선(g, 6, G.빨강, () => g.ellipse(x, y, rx + 숨, ry + 숨, 0, 0, 7));
+    if (말) {
+      const 크기 = 20 * (G.천천히 || G.크게 ? 1.15 : 1), 쪽 = 아래 ? 1 : -1, 끝 = y + 쪽 * (ry + 9 + (G.조용히 ? 0 : 4 * Math.abs(Math.sin(G.때 * 3))));
+      g.font = `800 ${크기}px system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const w = g.measureText(말).width + 22, h = 크기 + 13, cx = Math.min(G.W - w / 2 - 5, Math.max(w / 2 + 5, x)), cy = 끝 + 쪽 * (10 + h / 2);
+      const 꼴 = [() => G.둥근네모(g, cx - w / 2, cy - h / 2, w, h, 10), () => { g.beginPath(); g.moveTo(x - 9, 끝 + 쪽 * 11); g.lineTo(x, 끝); g.lineTo(x + 9, 끝 + 쪽 * 11); g.closePath(); }];
+      g.strokeStyle = '#fff'; g.lineWidth = 6; for (const f of 꼴) { f(); g.stroke(); }
+      g.fillStyle = G.빨강; for (const f of 꼴) { f(); g.fill(); }
+      g.fillStyle = '#fff'; g.fillText(말, cx, cy + 1);
+    }
     g.restore();
+  };
+  // 할 일 손가락 힌트 h = { 점, 끌어?, 왕복?, 옆?(손을 오른쪽에 눕힘) }: 누를 곳을 손이 톡 누르고 고리가 퍼진다. 끌기면 굵은 화살표를 따라 손이 움직인다(1.6초에 한 번 — 깜빡임 기준 아래)
+  G.손가락 = (g, h, t) => {
+    const p = (t % 1.6) / 1.6, [x0, y0] = h.점, [x1, y1] = h.끌어 || h.점, k = Math.min(1.5, Math.max(0.85, G.W / 430));
+    const e = !h.끌어 ? 0 : h.왕복 ? (1 - Math.cos(p * 6.283)) / 2 : Math.min(1, Math.max(0, (p - 0.15) / 0.6)), x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * e;
+    g.save();
+    if (h.끌어) {   // 몸통 + 둥근 세모 촉. 촉은 손끝보다 조금 앞에 있어 손에 가리지 않는다
+      const w = Math.atan2(y1 - y0, x1 - x0), 자리 = (x, y, w, d, 옆) => [x + d * Math.cos(w) - 옆 * Math.sin(w), y + d * Math.sin(w) + 옆 * Math.cos(w)];
+      const 촉들 = h.왕복 ? [[x1, y1, w], [x0, y0, w + Math.PI]] : [[x1, y1, w]];
+      const 길 = () => { g.beginPath(); g.moveTo(...(h.왕복 ? 자리(x0, y0, w, 4, 0) : [x0, y0])); g.lineTo(...자리(x1, y1, w, -4, 0)); };
+      const 촉 = () => { g.beginPath(); for (const [x, y, w] of 촉들) { g.moveTo(...자리(x, y, w, 24, 0)); g.lineTo(...자리(x, y, w, 0, 13)); g.lineTo(...자리(x, y, w, 0, -13)); g.closePath(); } };
+      g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#fff';
+      if (!G.가벼움) { g.shadowColor = 'rgba(70,40,24,.35)'; g.shadowBlur = 8; g.shadowOffsetY = 4; }
+      길(); g.lineWidth = 18; g.stroke(); 촉(); g.lineWidth = 13; g.stroke(); g.shadowColor = 'transparent';
+      g.strokeStyle = g.fillStyle = G.빨강; 길(); g.lineWidth = 11; g.stroke(); 촉(); g.lineWidth = 6; g.stroke(); g.fill();
+    } else { g.globalAlpha = 1 - p; G.겹선(g, 5, G.빨강, () => g.arc(x0, y0, 14 + 34 * p, 0, 7)); g.globalAlpha = 1; }
+    const 손 = G.그림('가리키는손');   // 손끝 = 그림의 (0.365, 0.1)
+    if (손) {
+      const 높 = 128 * k * (h.끌어 ? 1 : 1 - 0.1 * Math.sin(p * Math.PI)), 폭 = 높 * 손.width / 손.height;
+      g.translate(x, y); if (!h.옆 && Math.max(x0, x1) > G.W * 0.62) g.scale(-1, 1);   // 오른쪽을 가리킬 땐 왼손으로(화면 밖으로 나가지 않고 옆 표시를 덜 가리게)
+      g.rotate(h.옆 ? -1.45 : y0 > G.H * 0.8 ? -1.05 : -0.35);   // 화면 아래쪽에서는 옆에서 가리킨다(손이 화면 밖으로 나가지 않게)
+      g.drawImage(손, -폭 * 0.365, -높 * 0.1, 폭, 높);
+    }
+    g.restore();
+  };
+  // 그림 둘레에 테두리를 두른 것(한 번만 만들어 둔다): 배경과 색이 비슷한 그림을 도드라지게
+  const 두른것 = {};
+  G.두른그림 = (이름, 색 = '#fff') => {
+    const im = G.그림(이름), 열쇠 = 이름 + 색; if (!im || 두른것[열쇠]) return im && 두른것[열쇠];
+    const c = document.createElement('canvas'), 폭 = Math.round(im.naturalHeight * 0.022); c.width = im.naturalWidth + 폭 * 2; c.height = im.naturalHeight + 폭 * 2;
+    const q = c.getContext('2d'); for (let i = 0; i < 20; i++) q.drawImage(im, 폭 + 폭 * Math.cos(i * 0.314), 폭 + 폭 * Math.sin(i * 0.314));
+    q.globalCompositeOperation = 'source-in'; q.fillStyle = 색; q.fillRect(0, 0, c.width, c.height);
+    q.globalCompositeOperation = 'source-over'; q.drawImage(im, 폭, 폭); return (두른것[열쇠] = c);
   };
   // 정답·오답 표시: 색만이 아니라 O·X 모양으로도
   G.표시 = (g, x, y, 맞음, r = 16) => {
@@ -160,6 +211,53 @@
     const 그림 = () => { g.beginPath(); if (맞음) g.arc(x, y, r, 0, 7); else { g.moveTo(x - r * 0.8, y - r * 0.8); g.lineTo(x + r * 0.8, y + r * 0.8); g.moveTo(x + r * 0.8, y - r * 0.8); g.lineTo(x - r * 0.8, y + r * 0.8); } g.stroke(); };
     그림(); g.lineWidth = r * 0.42; g.strokeStyle = 맞음 ? '#2E7D5B' : '#A9482F'; 그림();
   };
+  /* ── 특수효과 ── 알갱이(별·연기·종이) · 퍼지는 고리. 흐름.js 가 돌리고 판 위에 그린다. 게임은 G.알갱이 · G.반짝 을 부르기만
+     가벼운 화면: 고리만 남긴다 · '움직임 줄이기': 알갱이를 줄인다 · 번쩍이는 효과는 쓰지 않는다(광과민) */
+  const 알들 = [];
+  G.때 = 0;   // 그림이 움직이는 시계(흐름.js 가 늘 돌린다). 판 시계 s.t 는 손대기 전에 멈춰 있어, 불·연기·눈은 이걸로 움직인다
+  G.가끔 = (dt, 초당) => Math.random() < dt * 초당;
+  G.알갱이 = o => {
+    if (o.모양 !== '고리' && (G.가벼움 || 알들.length > 140 || (G.조용히 && Math.random() < 0.6))) return;
+    알들.push({ vx: 0, vy: 0, 무게: 0, 크기: 3, 삶: 0.8, 색: '#fff', 진하기: 1, 모양: '원', 돌: Math.random() * 6.28, t: 0, ...o });
+  };
+  G.효과비움 = () => { 알들.length = 0; };
+  G.효과갱신 = dt => {
+    for (const a of 알들) { a.t += dt; a.vy += a.무게 * dt; a.x += a.vx * dt; a.y += a.vy * dt; }
+    for (let i = 알들.length - 1; i >= 0; i--) if (알들[i].t >= 알들[i].삶) 알들.splice(i, 1);
+  };
+  G.효과그리기 = g => {
+    for (const a of 알들) {
+      const p = a.t / a.삶, r = a.크기;
+      g.save(); g.translate(a.x, a.y); g.globalAlpha = a.진하기 * Math.min(1, (1 - p) * 2); g.fillStyle = g.strokeStyle = a.색;
+      if (a.모양 === '고리') { g.lineWidth = 1 + 6 * (1 - p); g.beginPath(); g.arc(0, 0, r * (0.3 + 0.7 * Math.sqrt(p)), 0, 7); g.stroke(); }
+      else if (a.모양 === '종이') { g.rotate(a.돌 + a.t * 4); g.scale(1, Math.cos(a.돌 + a.t * 7)); g.fillRect(-r, -r * 0.6, r * 2, r * 1.2); }
+      else if (a.모양 === '별') { g.rotate(a.돌); g.beginPath(); for (let i = 0; i < 8; i++) { const q = r * (i % 2 ? 0.32 : 1), w = i * Math.PI / 4; g.lineTo(Math.cos(w) * q, Math.sin(w) * q); } g.fill(); }
+      else { g.beginPath(); g.arc(0, 0, a.모양 === '연기' ? r * (1 + p * 1.6) : r, 0, 7); g.fill(); }
+      g.restore();
+    }
+  };
+  G.반짝 = (x, y, 색 = '#FFC83D', 수 = 10) => {
+    G.알갱이({ x, y, 모양: '고리', 크기: 54, 삶: 0.5, 색 });
+    for (let i = 0; i < 수; i++) { const w = i / 수 * 6.28 + Math.random() * 0.4, v = 90 + Math.random() * 90; G.알갱이({ x, y, vx: Math.cos(w) * v, vy: Math.sin(w) * v, 무게: 120, 크기: 5 + Math.random() * 5, 삶: 0.55 + Math.random() * 0.3, 모양: '별', 색: i % 3 ? 색 : '#fff' }); }
+  };
+  G.꽃가루 = () => { for (let i = 0; i < 70; i++) G.알갱이({ x: Math.random() * G.W, y: -10 - Math.random() * G.H * 0.25, vx: (Math.random() - 0.5) * 70, vy: 120 + Math.random() * 150, 무게: 60, 크기: 4 + Math.random() * 4, 삶: 2 + Math.random(), 모양: '종이', 색: ['#EE8A4F', '#F6C35E', '#5BA67C', '#6E9CC7', '#E58A8A', '#fff'][i % 6] }); };
+  // 내리는 눈: 알갱이를 쌓지 않고 시계로 자리를 셈한다(처음부터 하늘 가득). 크고 가까운 눈일수록 빨리 떨어진다
+  G.눈내림 = (g, 수 = 40) => {
+    if (G.가벼움) return; if (G.조용히) 수 /= 3;
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.strokeStyle = 'rgba(120,145,175,.35)'; g.lineWidth = 1;
+    for (let i = 0; i < 수; i++) {
+      const a = (i * 0.618) % 1, 가까움 = 0.4 + 0.6 * ((i * 0.377) % 1), y = (a * 7 % 1 * G.H + G.때 * (40 + 60 * 가까움)) % (G.H + 20) - 10, x = (a * G.W + Math.sin(G.때 * 0.8 + i) * 16 + G.W) % G.W;
+      g.beginPath(); g.arc(x, y, 1.4 + 2.6 * 가까움, 0, 7); g.fill(); g.stroke();
+    }
+  };
+  // 전화·알림 신호: (x, y)에서 위로 퍼지는 호 세 줄
+  G.신호 = (g, x, y, 크기 = 26, 색 = '46,125,91') => {
+    g.lineCap = 'round'; g.lineWidth = 3;
+    for (let i = 0; i < 3; i++) { const p = (G.때 * 0.8 + i / 3) % 1; g.strokeStyle = `rgba(${색},${1 - p})`; g.beginPath(); g.arc(x, y, 6 + 크기 * p, -2.3, -0.84); g.stroke(); }
+  };
+  // 불빛 번짐: 가운데가 진하고 가장자리가 투명한 동그라미. 색 = 'r,g,b'
+  G.빛 = (g, x, y, r, 색, 진하기) => { const 빛 = g.createRadialGradient(x, y, 0, x, y, r); 빛.addColorStop(0, `rgba(${색},${진하기})`); 빛.addColorStop(1, `rgba(${색},0)`); g.fillStyle = 빛; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+
   // 거리
   G.거리 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   // 깊이 정렬: [깊이, 그리기함수] 목록을 뒤(작은 깊이)부터 그린다 → 앞의 것이 위에 덮인다
@@ -240,7 +338,21 @@
     v.gain.setValueAtTime(0.0001, at); v.gain.exponentialRampToValueAtTime(vol, at + 0.01); v.gain.exponentialRampToValueAtTime(0.0001, at + len);
     o.connect(v); v.connect(ac.destination); o.start(at); o.stop(at + len + 0.03);
   }
+  let 잡음판 = null;
+  function 잡음(at, len, vol, f, type = 'lowpass') {   // 우르르(낮은 소리) · 치익(높은 소리)
+    if (!잡음판) { 잡음판 = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = 잡음판.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const n = ac.createBufferSource(), q = ac.createBiquadFilter(), v = ac.createGain();
+    n.buffer = 잡음판; n.loop = true; q.type = type; q.frequency.value = f;
+    v.gain.setValueAtTime(0.0001, at); v.gain.linearRampToValueAtTime(vol, at + len * 0.3); v.gain.linearRampToValueAtTime(0.0001, at + len);
+    n.connect(q); q.connect(v); v.connect(ac.destination); n.start(at); n.stop(at + len + 0.03);
+  }
   const 소리표 = {
+    좋아: at => { 음(784, at, 0.09, 'triangle', 0.18); 음(1175, at + 0.08, 0.16, 'triangle', 0.18); },
+    팡: at => { [523, 659, 784, 1047].forEach((f, i) => 음(f, at + i * 0.08, 0.22, 'triangle', 0.18)); 잡음(at + 0.24, 0.35, 0.05, 5000, 'highpass'); },
+    우르르: at => 잡음(at, 0.9, 0.5, 90),
+    치익: at => 잡음(at, 0.25, 0.09, 3500, 'highpass'),
+    뽀득: at => 잡음(at, 0.09, 0.16, 1800, 'bandpass'),
+    끼익: at => 음(980, at, 0.35, 'sawtooth', 0.05, 620),
     박: at => { 음(1250, at, 0.05, 'triangle', 0.32); 음(625, at, 0.08, 'sine', 0.2); },   // 가슴압박 박자(나무 딱 소리)
     누름: at => 음(190, at, 0.1, 'sine', 0.32, 95),
     핀: at => 음(1400, at, 0.08, 'triangle', 0.2, 2600),
@@ -252,6 +364,8 @@
     쓱: at => 음(2000, at, 0.07, 'sawtooth', 0.04, 900),
     경보: at => { for (let i = 0; i < 3; i++) 음(880, at + i * 0.32, 0.16, 'square', 0.06); }   // 화재경보(짧게 세 번, 1초에 3번 이하)
   };
+  // 짧은 떨림(되는 휴대폰만). 소리를 끄면 떨림도 꺼진다
+  G.진동 = ms => { try { if (G.소리켬 && ac && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* 떨림 없이 계속 */ } };
   G.소리 = (이름, 뒤 = 0) => {
     if (!G.소리켬 || !ac || ac.state !== 'running') return;
     try { 소리표[이름](ac.currentTime + Math.max(0, 뒤)); } catch (e) { /* 무시 */ }

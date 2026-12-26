@@ -27,6 +27,14 @@
     else { g.beginPath(); g.moveTo(x - 크기 * 0.3, y - 크기 * 0.05); g.quadraticCurveTo(x, y + 크기 * 0.12, x + 크기 * 0.25, y - 크기 * 0.1); g.moveTo(x - 크기 * 0.25, y + 크기 * 0.15); g.quadraticCurveTo(x, y + 크기 * 0.05, x + 크기 * 0.2, y + 크기 * 0.22); g.stroke(); }
   }
 
+  // 경보등: 천천히 밝아졌다 어두워지고(1초에 0.4번) 붉은 빛줄기 두 개가 천천히 돈다. 위쪽 설명 띠에 가리지 않는 높이
+  function 경보등(g, t) {
+    const x = G.W * 0.15, y = Math.max(178, G.H * 0.22), r = G.W * 0.04;
+    if (!G.조용히) for (const w of [t * 1.6, t * 1.6 + Math.PI]) { g.fillStyle = 'rgba(217,86,74,.13)'; g.beginPath(); g.moveTo(x, y); g.arc(x, y, G.W * 0.8, w - 0.22, w + 0.22); g.closePath(); g.fill(); }
+    G.빛(g, x, y, r * 3, '217,86,74', 0.35 + 0.2 * Math.sin(t * 2.5));
+    g.fillStyle = '#D9564A'; g.beginPath(); g.arc(x, y, r, Math.PI, 0); g.fill(); g.fillStyle = '#B9B2AA'; G.둥근네모(g, x - r * 1.3, y, r * 2.6, r * 0.5, 3); g.fill();
+  }
+
   const def = {
     번호: 3, 이름: '아파트화재', 분야: '화재', 시간: 6, 검수필수: true,
     검수메모: '두 경우(우리 집 불 → 문 닫고 대피 / 복도에 연기 → 문 닫고 문틈 막고 119)의 행동 순서가 소방청 아파트 화재 피난행동요령과 맞는지 봐 주세요. 이렇게 해요 둘째 줄이 세 문장이라 길어요. 줄일 수 있으면 남길 말을 골라 주세요.',
@@ -45,7 +53,14 @@
     자리: s => ({ 경우: s.경우, 손등: 카드().손등, 손바닥: 카드().손바닥, 문: [문().x + 문().w * 0.6, 문().y + 문().h * 0.45], 수건: 수건() }),
 
     // 할 일 손가락 힌트(흐름.js 가 처음과 멈췄을 때 그림): 점 · 끌어(끌기) · 꾹(누르고 있기) · 늦게(고르는 게 배울 내용이라 3초 멈췄을 때만)
-    힌트(s) { const a = this.자리(s); if (s.단계 === '살피기' && !s.손) return { 점: a.손등, 늦게: true }; if (s.단계 === '고르기') return { 점: s.경우 === '우리집' ? a.문 : a.수건, 늦게: true }; },
+    힌트(s) { const a = this.자리(s), 밑 = ([x, y], d) => ({ 점: [x, Math.min(G.H - 12, y + d)], 늦게: true }); if (s.단계 === '살피기' && !s.손) return 밑(a.손등, 반()); if (s.단계 === '고르기') return s.경우 === '우리집' ? 밑(a.문, G.H * 0.11) : 밑(a.수건, 반()); },   // 글씨를 가리지 않게 아래쪽
+    // 하는 중 위쪽 띠에 나오는 설명(흐름.js). 행동요령은 위 '이렇게'의 말만 쓴다
+    설명: s => (s.끝 === '문' ? '현관문을 닫고 나와 계단으로 대피해요.' : s.끝 === '수건' ? '문을 닫은 채 젖은 수건으로 문틈을 막고 119에 알려요.' : s.힌트 ? '먼저 손잡이를 살펴용' : s.단계 === '살피기' ? '어느 손으로 손잡이를 만져 볼까용?' : '손등으로 먼저 만져 봤어요. 나갈까용, 기다릴까용?'),
+    방법: ['손 그림을 눌러 문손잡이를 만져 봐요.', '문과 젖은 수건 가운데 하나를 눌러요.'],   // 게임 하는 법(손가락으로 무엇을 하는지)
+    걸음: s => [(s.단계 === '살피기' ? 0 : 1) + (s.끝 ? 1 : 0), 2],
+    효과(s, dt) {   // 젖은 수건의 물방울
+      if (s.끝 === '수건' && G.가끔(dt, 24)) { const d = 문(); G.알갱이({ x: d.x + Math.random() * d.w, y: d.y + d.h, vx: (Math.random() - 0.5) * 60, vy: -70, 무게: 300, 크기: 3, 삶: 0.6, 색: '#7DB4D6' }); }
+    },
     준비(s, 판) {
       s.t = 0; s.경우 = 판.경우 || (Math.random() < 0.5 ? '우리집' : '복도');
       s.단계 = '살피기'; s.손 = null; s.손t = 0; s.끝 = null; s.끝t = 0; s.힌트 = 0;
@@ -81,7 +96,7 @@
     },
 
     그리기(s, g) {
-      const W = G.W, H = G.H, t = s.t, d = 문(), [hx, hy] = 손잡이(), 흔 = Math.sin(t * 0.8) * W * 0.012;
+      const W = G.W, H = G.H, t = G.때, d = 문(), [hx, hy] = 손잡이(), 흔 = Math.sin(t * 0.8) * W * 0.012;
       const 층 = (깊, fn) => { if (G.가벼움) 깊 = 0; g.save(); g.translate(흔 * 깊, 0); fn(); g.restore(); };
       const 불 = s.경우 === '우리집';
 
@@ -94,8 +109,7 @@
             g.fillStyle = 빛; g.fillRect(-30, 0, W * 0.7, H);
             for (let i = 0; i < 4; i++) { const ph = (t * 0.3 + i / 4) % 1; g.fillStyle = `rgba(140,132,126,${0.3 * (1 - ph)})`; g.beginPath(); g.arc(W * (0.02 + ph * 0.15), H * (0.4 - ph * 0.3), W * (0.05 + ph * 0.06), 0, 7); g.fill(); }
           }
-          const 빛 = 0.45 + 0.35 * Math.sin(t * 2.5);
-          g.fillStyle = `rgba(217,86,74,${빛})`; g.beginPath(); g.arc(W * 0.2, H * 0.12, W * 0.04, 0, 7); g.fill();
+          경보등(g, t);
           return;
         }
         g.fillStyle = '#F3E1C9'; g.fillRect(-30, 0, W + 60, H);
@@ -108,9 +122,7 @@
           g.fillStyle = '#EE8A4F'; g.beginPath(); g.ellipse(x, H * 0.49 - h / 2, W * 0.035, h / 2, 0, 0, 7); g.fill();
           g.fillStyle = '#F6C35E'; g.beginPath(); g.ellipse(x, H * 0.49 - h / 3, W * 0.02, h / 3, 0, 0, 7); g.fill();
         }
-        const 빛 = 0.45 + 0.35 * Math.sin(t * 2.5);   // 경보등: 천천히 밝아졌다 어두워짐(1초에 0.4번)
-        g.fillStyle = `rgba(217,86,74,${빛})`; g.beginPath(); g.arc(W * 0.2, H * 0.12, W * 0.04, 0, 7); g.fill();
-        g.fillStyle = '#B9B2AA'; g.fillRect(W * 0.17, H * 0.155, W * 0.06, H * 0.01);
+        경보등(g, t);
       });
 
       층(1, () => {   // 가운데: 현관문
@@ -127,6 +139,10 @@
           g.fillStyle = '#D8D2C8'; G.둥근네모(g, hx - 7, hy - 7, W * 0.12, 14, 7); g.fill();   // 레버 손잡이
           g.fillStyle = '#B9B2AA'; g.beginPath(); g.arc(hx, hy, 10, 0, 7); g.fill();
           }
+        }
+        if (!열림 && s.경우 === '복도' && s.단계 !== '살피기') for (let i = -1; i < 2; i++) {   // 뜨거운 손잡이: 아지랑이
+          g.strokeStyle = 'rgba(217,86,74,.75)'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath();
+          for (let k = 0; k <= 8; k++) { const y = hy - 16 - k * 4, x = hx + i * 13 + Math.sin(k * 0.9 + t * 5) * 3; if (k) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
         }
         if (s.경우 === '복도' && s.끝 !== '수건') for (let i = 0; i < 6; i++) {   // 문 아래 틈으로 스며드는 연기
           const ph = (t * 0.5 + i / 6) % 1;
@@ -169,6 +185,7 @@
           g.fillStyle = s.끝 === '수건' ? '#2E7D5B' : '#B0C3D2'; g.fillRect(x + r * 0.36, y - r * 0.6, r * 0.38, r * 0.66);
           }
           if (s.끝 === '수건') { g.fillStyle = '#fff'; g.font = `800 ${Math.round(r * 0.22)}px system-ui`; g.textAlign = 'center'; g.fillText('119', x + r * 0.55, y - r * 0.22); }
+          if (s.끝 === '수건') G.신호(g, x + r * 0.55, y - r * 0.8);   // 119에 전화하는 중
           G.글씨(g, '문틈 막고 119', x + r * 0.1, y + r * 0.62, 18);
         }
       });
@@ -178,8 +195,6 @@
         G.글씨(g, s.경우 === '우리집' ? '안 뜨거워요 · 복도에 연기 없음' : '뜨거워요! 복도에 연기', W / 2, H * 0.74, 19);
       }
       if (G.선보기) { g.setLineDash([6, 4]); g.strokeStyle = '#1D5FB8'; g.lineWidth = 2; g.strokeRect(d.x, d.y, d.w, d.h); g.setLineDash([]); }
-      const 말 = s.힌트 ? '먼저 손잡이를 살펴용' : s.단계 === '살피기' ? '어느 손으로 손잡이를 만져 볼까용?' : s.단계 === '고르기' ? '나갈까, 기다릴까?' : '';
-      if (말) G.글씨(g, 말, W / 2, H * 0.06 + 22, 20);
     }
   };
   G.미니게임(def);

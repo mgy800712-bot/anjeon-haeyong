@@ -45,7 +45,7 @@ async function main() {
     const 쪽 = pathToFileURL(path.join(ROOT, 교육용 ? '배포/게임교육용' : '', '게임/index.html')).href;
     for (const [이름, 뒤] of 찍을것) {
       await send('Page.navigate', { url: new URL(뒤 || '', 쪽).href });
-      await wait(2600);   // 명령어(1.6초) 지나 판이 뜬 때 · 그림 불러오기
+      await wait(+(process.env.WAIT || 2600));   // 명령어(1.6초) 지나 판이 뜬 때 · 그림 불러오기
       const s = await send('Page.captureScreenshot', {});
       fs.writeFileSync(path.join(OUT, 이름 + '.png'), Buffer.from(s.data, 'base64'));
       console.log(이름);

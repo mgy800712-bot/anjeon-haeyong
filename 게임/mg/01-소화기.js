@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const G = window.게임;
-  const 핀비 = [0.79, 0.64], 노즐비 = [0.42, 0.86];   // 화면 비율 자리
+  const 핀비 = [0.7, 0.64], 노즐비 = [0.42, 0.86];   // 화면 비율 자리
 
   // 받은 그림(img/부엌-가까이): 가스레인지·냄비 (0.42, 0.41)을 화면 (0.5, 0.5)에 → 불도 그 높이
   const 부엌 = [[0.42, 0.41], [0.5, 0.5]];
@@ -41,7 +41,23 @@
     자리: s => ({ 핀: 핀(), 불: s.불.map(c => [불판().x + c.i * 불판().간, 불판().y - 4, c.hp]) }),
 
     // 할 일 손가락 힌트(흐름.js 가 처음과 멈췄을 때 그림): 점 · 끌어(끌기) · 꾹(누르고 있기) · 늦게(고르는 게 배울 내용이라 3초 멈췄을 때만)
-    힌트(s) { const a = this.자리(s), 안 = x => Math.max(24, Math.min(G.W - 24, x)); if (!s.핀) return { 점: a.핀, 끌어: [안(a.핀[0] + 90), a.핀[1] - 60] }; const c = a.불.find(c => c[2] > 0); return c && { 점: [안(c[0] - 45), c[1]], 끌어: [안(c[0] + 45), c[1]] }; },
+    힌트(s) { const a = this.자리(s), 안 = x => Math.max(24, Math.min(G.W - 24, x)); if (!s.핀) return { 점: a.핀, 끌어: [a.핀[0] - 100, a.핀[1] - 40] }; const 남 = a.불.filter(c => c[2] > 0); return 남.length ? { 점: [안(남[0][0] - 40), 남[0][1]], 끌어: [안(남[남.length - 1][0] + 40), 남[0][1]], 왕복: true } : null; },
+    // 하는 중 위쪽 띠에 나오는 설명(흐름.js). 행동요령은 위 '이렇게'의 말만 쓴다
+    설명: s => (!s.핀 ? '먼저 안전핀을 뽑아요.' : '손잡이를 꽉 쥐고, 불 아래쪽을 빗자루로 쓸듯이 뿌려요.'),
+    방법: ['소화기 고리(안전핀)를 손가락으로 끌어 뽑아요.', '불 아래쪽을 꾹 누른 채 좌우로 움직여요.'],   // 게임 하는 법(손가락으로 무엇을 하는지)
+    걸음: s => [s.핀 ? 1 + s.불.filter(c => c.hp <= 0).length : 0, 4],
+    효과(s, dt) {   // 불티 · 꺼진 자리의 흰 김 · 약제 구름
+      const f = 불판(), 이리 = n => (Math.random() - 0.5) * n;
+      for (const c of s.불) {
+        const x = f.x + c.i * f.간;
+        if (c.hp > 0) { if (G.가끔(dt, 5 * c.hp)) G.알갱이({ x: x + 이리(f.폭), y: f.y - f.높 * 0.5 * c.hp, vx: 이리(40), vy: -G.H * 0.14, 크기: 1.6 + Math.random() * 1.8, 삶: 1.1, 색: '#FFB347' }); }
+        else if (!c.김) { c.김 = true; for (let i = 0; i < 9; i++) G.알갱이({ x: x + 이리(f.폭), y: f.y - 10, vx: 이리(30), vy: -50 - Math.random() * 50, 크기: 12, 삶: 1.2, 모양: '연기', 색: '#fff', 진하기: 0.55 }); }
+      }
+      if (s.뿌림 && s.겨눔) {
+        if (G.가끔(dt, 26)) G.알갱이({ x: s.겨눔[0] + 이리(30), y: s.겨눔[1] + 이리(16), vx: 이리(120), vy: -20 - Math.random() * 40, 크기: 11, 삶: 0.7, 모양: '연기', 색: '#fff', 진하기: 0.6 });
+        if (G.가끔(dt, 6)) G.소리('치익');
+      }
+    },
     준비(s) {
       s.t = 0; s.핀 = false; s.당김 = null; s.날림 = 0; s.뿌림 = false; s.헛 = -1; s.위 = 0;
       s.겨눔 = null; s.키 = {}; s.가루 = [];
@@ -50,8 +66,8 @@
 
     누름(s, p) {
       const [px, py] = 핀();
-      if (!s.핀 && Math.hypot(p.x - px, p.y - py) < Math.max(34, G.W * 0.1)) { s.당김 = [p.x, p.y, p.x, p.y]; return; }
-      if (!s.핀) { s.헛 = 0; return; }           // 핀을 안 뽑고 손잡이를 꽉 → 잠깐 뒤 아차
+      if (!s.핀 && Math.hypot(p.x - px, p.y - py) < Math.max(52, G.W * 0.15)) { s.당김 = [p.x, p.y, p.x, p.y]; return; }
+      if (!s.핀) { const f = 불판(); if (Math.abs(p.x - f.x) < f.간 * 2 && p.y < f.y + G.H * 0.05 && p.y > f.y - f.높 * 1.2) s.헛 = 0; return; }   // 핀을 안 뽑고 불에 대고 뿌리려 함 → 잠깐 뒤 아차(다른 곳은 벌하지 않음)
       s.뿌림 = true; s.겨눔 = [p.x, p.y];
     },
     끌기(s, p) {
@@ -96,7 +112,8 @@
           const cx = f.x + c.i * f.간, h = f.높 * (0.35 + 0.65 * c.hp);
           if (Math.abs(ax - cx) < f.폭 * 0.65 && ay > f.y - h * 0.45 && ay < f.y + G.H * 0.05) { c.hp -= dt * 1.5; 맞음 = true; }
         }
-        if (!맞음 && ay < f.y - f.높 * 0.6 && Math.abs(ax - f.x) < f.간 * 2.2) { if ((s.위 += dt) > 0.6) return 판.아차('위'); }
+        if (!맞음 && ay < f.y - f.높 * 0.6 && Math.abs(ax - f.x) < f.간 * 2.2) { if ((s.위 += dt) > 1) return 판.아차('위'); }
+        else s.위 = 0;
       } else {
         for (const c of s.불) if (c.hp > 0) c.hp = Math.min(1, c.hp + dt * 0.06);   // 안 뿌리면 조금씩 다시 커진다
       }
@@ -106,7 +123,7 @@
     },
 
     그리기(s, g) {
-      const W = G.W, H = G.H, t = s.t, f = 불판(), a = s.겨눔 || [f.x, f.y];
+      const W = G.W, H = G.H, t = G.때, f = 불판(), a = s.겨눔 || [f.x, f.y];
       const dx = (a[0] - W / 2) / W, dy = (a[1] - H * 0.6) / H;
       const 층 = (깊, fn) => { if (G.가벼움) 깊 = 0; g.save(); g.translate(-dx * W * 깊, -dy * H * 깊); fn(); g.restore(); };
 
@@ -133,6 +150,7 @@
         g.fillStyle = '#5E4A3C'; g.beginPath(); g.ellipse(f.x, f.y + 2, W * 0.3, H * 0.016, 0, 0, 7); g.fill();
         }
         const 세기 = s.불.reduce((n, c) => n + Math.max(0, c.hp), 0) / 3;
+        if (세기) G.빛(g, f.x, f.y - f.높 * 0.4, W * 0.55, '255,160,70', (0.34 + 0.05 * Math.sin(t * 5)) * 세기);   // 벽에 비친 불빛
         for (let i = 0; i < 4; i++) {   // 연기: 옅은 회색 덩어리가 천천히 올라간다
           const ph = (t * 0.22 + i / 4) % 1;
           g.fillStyle = `rgba(150,140,132,${0.24 * (1 - ph) * 세기})`;
@@ -181,20 +199,20 @@
         if (!s.핀 || s.날림 < 0.6) {
           let rx = px, ry = py;
           if (s.당김) { rx += s.당김[2] - s.당김[0]; ry += s.당김[3] - s.당김[1]; }
-          if (s.날림) { rx += s.날림 * W * 0.5; ry -= s.날림 * H * 0.4 - s.날림 * s.날림 * H * 0.6; }
+          if (s.날림) { rx -= s.날림 * W * 0.5; ry -= s.날림 * H * 0.4 - s.날림 * s.날림 * H * 0.6; }
           g.globalAlpha = s.날림 ? Math.max(0, 1 - s.날림 / 0.6) : 1;
-          g.strokeStyle = '#E6E0D6'; g.lineWidth = 3; g.beginPath(); g.moveTo(px - W * 0.05, py + 2); g.lineTo(rx, ry); g.stroke();
-          g.lineWidth = 5; g.strokeStyle = '#D2CBC0'; g.beginPath(); g.arc(rx + 11, ry, 11, 0, 7); g.stroke();
-          g.globalAlpha = 1;
-          if (!s.핀 && !s.당김) {   // 여기를 당겨요: 천천히 커졌다 작아지는 동그라미(깜빡임 없음)
-            g.strokeStyle = 'rgba(169,72,47,.75)'; g.lineWidth = 3;
-            g.beginPath(); g.arc(px + 11, py, 24 + 6 * Math.sin(t * 4), 0, 7); g.stroke();
+          g.lineCap = 'round';   // 노란 고리에 진한 테두리: 회색 손잡이 위에서도 보이게
+          for (const [색, 덧] of [['#33241A', 5], ['#FFC31F', 0]]) {
+            g.strokeStyle = 색; g.lineWidth = 4 + 덧; g.beginPath(); g.moveTo(px + W * 0.08, py + 2); g.lineTo(rx + 15, ry); g.stroke();
+            g.lineWidth = 7 + 덧; g.beginPath(); g.arc(rx, ry, 15, 0, 7); g.stroke();
           }
+          g.globalAlpha = 1;
+          if (!s.핀 && !s.당김) G.여기(g, px, py, 32, '안전핀');
         }
       });
 
-      if (s.핀 && s.겨눔) { g.strokeStyle = 'rgba(51,36,26,.5)'; g.lineWidth = 2; g.beginPath(); g.arc(a[0], a[1], 14, 0, 7); g.stroke(); }
-      const 말 = !s.핀 ? '안전핀을 당겨 뽑아용' : !s.뿌림 ? '꾹 누른 채 불 아래쪽을 좌우로!' : '';
+      if (s.핀 && s.겨눔) G.겹선(g, 5, G.빨강, () => g.arc(a[0], a[1], 24, 0, 7));   // 겨눈 곳
+      const 말 = !s.핀 ? '안전핀을 당겨 뽑아용' : !s.뿌림 ? '꾹 누른 채 불 아래쪽을 좌우로!' : s.위 > 0.1 ? '너무 높아용! 더 아래쪽으로' : '그대로 좌우로 쓸어용!';
       if (말) G.글씨(g, 말, W / 2, H * 0.31, 21);
     }
   };

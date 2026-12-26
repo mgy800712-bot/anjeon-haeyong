@@ -27,6 +27,10 @@
 
     // 할 일 손가락 힌트(흐름.js 가 처음과 멈췄을 때 그림): 점 · 끌어(끌기) · 꾹(누르고 있기) · 늦게(고르는 게 배울 내용이라 3초 멈췄을 때만)
     힌트(s) { const a = this.자리(), k = ['빨래', '멀티탭', '전기장판'].find(x => !s.찾음[x]); return k && { 점: a[k], 늦게: true }; },
+    // 하는 중 위쪽 띠에 나오는 설명(흐름.js). 행동요령은 위 '이렇게'의 말만 쓴다
+    설명(s) { const 한 = Object.keys(s.찾음).pop(); return 한 ? { 빨래: '난방기 옆에 빨래처럼 탈 것을 두지 않아요.', 멀티탭: '멀티탭에 플러그를 문어발처럼 꽂지 않아요.', 전기장판: '전기장판은 접어서 쓰지 않아요.' }[한] : '방 안에서 불이 날 수 있는 곳 세 군데를 찾아요.'; },
+    방법: ['위험해 보이는 곳을 톡 눌러요.', '모두 세 군데를 찾으면 끝나요.'],   // 게임 하는 법(손가락으로 무엇을 하는지)
+    걸음: s => [Object.keys(s.찾음).length, 3],
     준비(s) { s.t = 0; s.찾음 = {}; s.표시 = []; },
     누름(s, p, 판) {
       const v = 뷰();
@@ -34,17 +38,18 @@
         const q = 곳(v, k);
         if (!s.찾음[k] && G.거리(q, [p.x, p.y]) < 반(v)) {
           s.찾음[k] = true; G.소리('톡');
+          for (let i = 0; i < 8; i++) G.알갱이({ x: q[0] + (Math.random() - 0.5) * 40, y: q[1], vx: (Math.random() - 0.5) * 30, vy: -40 - Math.random() * 40, 크기: 9, 삶: 1, 모양: '연기', 색: '#8C847E', 진하기: 0.4 });   // 위험이 연기처럼 사라진다
           if (Object.keys(위험).every(x => s.찾음[x])) 판.성공();
           return;
         }
       }
-      s.표시.push({ 자리: [p.x, p.y], t: 0.6 });
+      s.표시.push({ 자리: [p.x, p.y], t: 0.9 });
     },
     키(s, k, 눌림, 판) { if (!눌림 || (k !== ' ' && k !== 'Enter')) return; const 남 = Object.keys(위험).find(x => !s.찾음[x]); if (남) { const [x, y] = 곳(뷰(), 남); this.누름(s, { x, y }, 판); } },
     갱신(s, dt) { s.t += dt; for (const m of s.표시) m.t -= dt; s.표시 = s.표시.filter(m => m.t > 0); },
 
     그리기(s, g) {
-      const v = 뷰(), P = v.점, t = s.t, W = G.W, H = G.H;
+      const v = 뷰(), P = v.점, t = G.때, W = G.W, H = G.H;
       if (v.그림) G.배경(g, v);
       else {
       G.다각형(g, [P(0, 0, 0), P(0, 크기, 0), P(0, 크기, 3.4), P(0, 0, 3.4)], '#E6D2BA');
@@ -92,7 +97,7 @@
       for (const m of s.표시) G.표시(g, m.자리[0], m.자리[1], false, 13);
       if (G.선보기) { g.setLineDash([6, 4]); g.lineWidth = 2; for (const k in 위험) { const [x, y] = 곳(v, k); g.strokeStyle = '#2E7D5B'; g.beginPath(); g.arc(x, y, 반(v), 0, 7); g.stroke(); } g.setLineDash([]); }
       const n = Object.keys(s.찾음).length;
-      G.글씨(g, `불이 날 수 있는 곳을 콕! (${n}/3)`, W / 2, H * 0.86, 20);
+      G.글씨(g, s.표시.length ? '여기가 아니에용. 다른 곳을 찾아봐용' : `불이 날 수 있는 곳을 콕! (${n}/3)`, W / 2, H * 0.86, 20);
     }
   };
   G.미니게임(def);

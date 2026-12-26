@@ -4,14 +4,14 @@
 (function () {
   'use strict';
   const G = window.게임;
-  const 시작x = 1.0, 끝x = 7.4, 보폭 = 0.8, 길이 = 0.35;
+  const 시작x = 1.0, 끝x = 7.4, 보폭 = 0.8, 길이 = 0.6;
   const 빙판 = { x0: 3.5, x1: 4.9, y0: 0, y1: 1.15 };
   // 받은 그림(img/겨울보도): 담 앞 보도 왼쪽 끝(0,0) · 담 따라 오른쪽 끝(8.4,0) · 보도 앞 가장자리(0,2)
   const 재기 = { 크기: [8.4, 2], 뒤: [250, 270], 오른: [555, 420], 왼: [180, 310] };
   const 뷰 = () => G.그림뷰('겨울보도', 재기, 0.42) || G.시점(38, 6, 4.4, 1.0, 0.45);
-  const 발단추 = () => ({ 왼발: [G.W * 0.2, G.H * 0.88], 오른발: [G.W * 0.8, G.H * 0.88] });
-  const 발반 = () => Math.max(42, G.W * 0.13);
-  const 알림자리 = () => ({ x: G.W * 0.08, y: G.H * 0.1, w: G.W * 0.84, h: G.H * 0.085 });
+  const 발단추 = () => ({ 왼발: [G.W * 0.32, G.H * 0.88], 오른발: [G.W * 0.68, G.H * 0.88] });
+  const 발반 = () => Math.max(46, G.W * 0.145);
+  const 알림자리 = () => ({ x: G.W * 0.08, y: Math.max(152, G.H * 0.19), w: G.W * 0.84, h: G.H * 0.085 });
   const 안 = (r, x, y) => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1;
 
   const def = {
@@ -30,11 +30,19 @@
       }
     },
     빙판,
+    비킬: s => s.x < 빙판.x0 && s.y < 빙판.y1,   // 아직 빙판을 비켜 가지 않았다
     자리: s => { const v = 뷰(), a = 알림자리(); return { 나: v.점(s.x, s.y, 1.0), 발: v.점(s.x, s.y), 왼발: 발단추().왼발, 오른발: 발단추().오른발, 알림: [a.x + a.w / 2, a.y + a.h / 2], 점: v.점 }; },
 
     // 할 일 손가락 힌트(흐름.js 가 처음과 멈췄을 때 그림): 점 · 끌어(끌기) · 꾹(누르고 있기) · 늦게(고르는 게 배울 내용이라 3초 멈췄을 때만)
-    힌트(s) { const a = this.자리(s); if (!s.손) return { 점: a.나 }; if (s.x < 빙판.x0 && s.y < 빙판.y1) return { 점: a.나, 끌어: a.점(s.x, 1.6, 1.0) }; return { 점: s.마지막 === '왼발' ? a.오른발 : a.왼발 }; },
-    준비(s, 판) { s.t = 0; s.x = 시작x; s.y = 0.6; s.손 = false; s.마지막 = null; s.누른발 = null; s.누른t = 0; s.끔 = false; s.폰 = 0; s.폰때 = (판.시간 || 6) * 0.3; s.힌트 = 0; },
+    힌트(s) { const a = this.자리(s); if (!s.손) return { 점: a.나 }; if (this.비킬(s)) { const [x, y] = a.나, [u, v] = a.점(s.x, 1.85, 1.0); return { 점: a.나, 끌어: [x + (u - x) * 2, y + (v - y) * 2] }; } return { 점: s.마지막 === '왼발' ? a.오른발 : a.왼발 }; },
+    // 하는 중 위쪽 띠에 나오는 설명(흐름.js). 행동요령은 위 '이렇게'의 말만 쓴다
+    설명: s => (!s.손 ? '먼저 주머니에서 손을 빼요.' : s.폰 > 0 ? '걸을 때는 스마트폰을 보지 않아요.' : '보폭을 줄여 종종걸음으로 걸어요.'),
+    방법: ['나를 톡 눌러 주머니에서 손을 빼요.', '반짝이는 빙판은 나를 옆으로 끌어 피해요.', '왼발 · 오른발 단추를 번갈아 짧게 눌러요.'],   // 게임 하는 법(손가락으로 무엇을 하는지)
+    걸음: s => [(s.손 ? 1 : 0) + (s.x >= 빙판.x1 ? 1 : 0), 3],
+    효과(s, dt) {   // 하얀 입김
+      if (G.가끔(dt, 1.8)) { const v = 뷰(), [x, y] = v.점(s.x, s.y, 1.75); G.알갱이({ x: x + 8, y, vx: 16, vy: -10, 크기: 5, 삶: 1, 모양: '연기', 색: '#fff', 진하기: 0.75 }); }
+    },
+    준비(s, 판) { s.t = 0; s.x = 시작x; s.y = 0.6; s.손 = false; s.마지막 = null; s.누른발 = null; s.누른t = 0; s.끔 = false; s.폰 = 0; s.폰때 = (판.시간 || 6) * 0.3; s.힌트 = 0; s.경고 = 0; },
     누름(s, p, 판) {
       const a = 알림자리();
       if (s.폰 > 0 && p.x > a.x && p.x < a.x + a.w && p.y > a.y && p.y < a.y + a.h) return 판.아차('휴대폰');
@@ -46,9 +54,10 @@
     딛기(s, 발, 판) {
       s.누른발 = 발; s.누른t = 0;
       if (s.마지막 === 발) { s.힌트 = 0.8; return; }   // 같은 발 두 번: 걸음 없음(번갈아!)
-      if (!s.손) return 판.아차('주머니');
-      s.마지막 = 발; s.x = Math.min(끝x, s.x + 보폭); G.소리('톡');
-      if (안(빙판, s.x, s.y)) return 판.아차('빙판');
+      if (!s.손) { if (s.경고++) 판.아차('주머니'); return; }   // 처음 한 번은 알려만 준다
+      s.마지막 = 발; s.x = Math.min(끝x, s.x + 보폭); G.소리('뽀득');
+      { const [x, y] = 뷰().점(s.x, s.y); for (let i = 0; i < 6; i++) G.알갱이({ x, y, vx: (Math.random() - 0.5) * 80, vy: -20 - Math.random() * 40, 무게: 160, 크기: 3 + Math.random() * 2, 삶: 0.5, 색: '#fff' }); }   // 발밑 눈가루
+      if (안(빙판, s.x, s.y)) { s.미끄 = G.때; G.소리('끼익'); return 판.아차('빙판'); }
       if (s.x >= 끝x) 판.성공();
     },
     끌기(s, p) {   // 옆으로만 움직인다: 끈 점에서 가장 가까운, 지금 줄(x)의 y
@@ -72,7 +81,7 @@
     },
 
     그리기(s, g) {
-      const v = 뷰(), P = v.점, t = s.t, W = G.W, H = G.H;
+      const v = 뷰(), P = v.점, t = G.때, W = G.W, H = G.H;
       if (v.그림) G.배경(g, v);
       else {
       g.fillStyle = '#E8EEF2'; g.fillRect(0, 0, W, H);
@@ -90,14 +99,15 @@
         g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(a - r, b); g.lineTo(a + r, b); g.moveTo(a, b - r); g.lineTo(a, b + r); g.stroke();
       }
       const [nx, ny] = P(s.x, s.y);
-      G.사람(g, nx, ny, 2.1 * v.c * v.k, { t, 겨울: true, 손: s.손, 기울: s.누른발 ? (s.누른발 === '왼발' ? -0.06 : 0.06) : 0 });
-      if (!s.손) { const [a, b] = P(s.x, s.y, 1.0); g.strokeStyle = 'rgba(169,72,47,.8)'; g.lineWidth = 3; g.beginPath(); g.arc(a, b, 26 + 4 * Math.sin(t * 4), 0, 7); g.stroke(); }
+      G.사람(g, nx, ny, 2.1 * v.c * v.k, { t, 겨울: true, 손: s.손, 기울: s.미끄 !== undefined ? 0.5 * Math.min(1, (t - s.미끄) / 0.25) : s.누른발 ? (s.누른발 === '왼발' ? -0.06 : 0.06) : 0 });
+      G.눈내림(g);
+      if (!s.손 || (this.비킬(s) && !s.끔)) { const [a, b] = P(s.x, s.y, 1.0); G.여기(g, a, b, 36, s.손 ? '옆으로!' : '톡!'); }
       // 발 단추
       const 단 = 발단추(), r = 발반();
       for (const k of ['왼발', '오른발']) {
         const [x, y] = 단[k], 눌 = s.누른발 === k;
         g.fillStyle = 눌 ? '#F7E3D6' : 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-        g.strokeStyle = s.마지막 && s.마지막 !== k ? '#2E7D5B' : '#9C8470'; g.lineWidth = 3; g.stroke();
+        const 차례 = s.손 && s.마지막 !== k; g.strokeStyle = 차례 ? G.초록 : '#9C8470'; g.lineWidth = 차례 ? 8 : 4; g.stroke();   // 누를 차례인 발은 굵은 초록
         g.fillStyle = '#5E4A3C'; g.save(); g.translate(x, y - r * 0.15); if (k === '오른발') g.scale(-1, 1);
         g.beginPath(); g.ellipse(0, 0, r * 0.22, r * 0.36, -0.15, 0, 7); g.fill();
         for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(-r * 0.12 + i * r * 0.09, -r * 0.45 - (i === 0 ? 3 : 0), r * 0.06, 0, 7); g.fill(); }
@@ -105,13 +115,13 @@
         G.글씨(g, k, x, y + r * 0.55, 18);
       }
       if (s.폰 > 0) {   // 휴대폰 알림(누르지 말 것)
-        const a = 알림자리();
+        const a = 알림자리(); a.x += Math.sin(t * 40) * (s.폰 > 1.3 && !G.조용히 ? 3 : 0);   // 부르르
         g.fillStyle = 'rgba(51,36,26,.9)'; G.둥근네모(g, a.x, a.y, a.w, a.h, 14); g.fill();
         g.fillStyle = '#B0C3D2'; G.둥근네모(g, a.x + 12, a.y + a.h * 0.2, a.h * 0.6, a.h * 0.6, 8); g.fill();
         g.fillStyle = '#fff'; g.font = '700 18px system-ui'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('새 메시지가 왔어요', a.x + a.h * 0.6 + 24, a.y + a.h / 2);
       }
       if (G.선보기) { g.setLineDash([6, 4]); G.다각형(g, [P(빙판.x0, 빙판.y0), P(빙판.x1, 빙판.y0), P(빙판.x1, 빙판.y1), P(빙판.x0, 빙판.y1)], null, '#A9482F', 2); G.다각형(g, [P(시작x, 0.25), P(끝x, 0.25), P(끝x, 1.85), P(시작x, 1.85)], null, '#1D5FB8', 2); g.setLineDash([]); }
-      const 말 = !s.손 ? '나를 톡! 주머니에서 손을 빼용' : s.힌트 ? '왼발 · 오른발 번갈아 톡톡' : s.x < 빙판.x0 && s.y < 빙판.y1 ? '반짝이는 빙판! 나를 옆으로 끌어 비켜 가용' : '왼발 · 오른발 번갈아 짧게 톡톡';
+      const 말 = s.미끄 !== undefined ? '미끄러져용!' : !s.손 ? (s.경고 ? '잠깐! 나를 톡 눌러 손부터 빼용' : '나를 톡! 주머니에서 손을 빼용') : s.힌트 ? '왼발 · 오른발 번갈아 톡톡' : this.비킬(s) ? '반짝이는 빙판! 나를 옆으로 끌어용' : '왼발 · 오른발 번갈아 짧게 톡톡';
       G.글씨(g, 말, W / 2, H * 0.74, 19);
     }
   };

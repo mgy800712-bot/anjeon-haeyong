@@ -38,8 +38,16 @@
     자리: s => { const v = 뷰(); return { 나: v.점(s.나.x, s.나.y, 0.9), 발: v.점(s.나.x, s.나.y), 가방: 가방단추(), 목표: v.점(...목표), 차: v.점(6.8, 2.9), 옆: v.점(5.5, 1.2), 점: v.점 }; },
 
     // 할 일 손가락 힌트(흐름.js 가 처음과 멈췄을 때 그림): 점 · 끌어(끌기) · 꾹(누르고 있기) · 늦게(고르는 게 배울 내용이라 3초 멈췄을 때만)
-    힌트(s) { const a = this.자리(s); return s.가방 ? { 점: a.나, 끌어: a.목표 } : { 점: a.가방 }; },
-    준비(s) { s.t = 0; s.나 = { x: 시작[0], y: 시작[1] }; s.가방 = false; s.끔 = false; s.오프 = [0, 0]; s.옆 = 0; s.키 = {}; s.뒤집기 = false; s.조각 = []; },
+    힌트(s) { const a = this.자리(s); return s.가방 ? { 점: a.나, 끌어: a.목표 } : { 점: [a.가방[0] + G.W * 0.05, a.가방[1]], 옆: true }; },
+    // 하는 중 위쪽 띠에 나오는 설명(흐름.js). 행동요령은 위 '이렇게'의 말만 쓴다
+    설명: s => (!s.가방 ? '가방이나 손으로 머리를 보호해요.' : '건물에서 떨어진 넓은 곳으로 가요. 차는 타지 않아요.'),
+    방법: ['가방 단추를 톡 눌러요.', '나를 끌어 초록 동그라미에 놓아요.'],   // 게임 하는 법(손가락으로 무엇을 하는지)
+    걸음: s => [s.가방 ? 1 : 0, 2],
+    효과(s, dt) {   // 약한 여진 · 건물에서 떨어지는 먼지
+      G.카메라.흔들 = 1.2 + Math.sin(G.때 * 2) * 0.6;
+      if (G.가끔(dt, 7)) { const [x, y] = 뷰().점(2.6 + Math.random() * 5, 0.4, 2.8); G.알갱이({ x, y, vx: -5, vy: 20, 무게: 90, 크기: 2 + Math.random() * 3, 삶: 1.2, 모양: '연기', 색: '#B9A791', 진하기: 0.6 }); }
+    },
+    준비(s) { s.t = 0; s.나 = { x: 시작[0], y: 시작[1] }; s.가방 = false; s.끔 = false; s.오프 = [0, 0]; s.옆 = 0; s.키 = {}; s.뒤집기 = false; s.조각 = []; s.경고 = 0; },
     누름(s, p) {
       if (!s.가방 && G.거리([p.x, p.y], 가방단추()) < Math.max(40, G.W * 0.12)) { s.가방 = true; G.소리('톡'); return; }
       const v = 뷰(), [sx, sy] = v.점(s.나.x, s.나.y, 0.9);
@@ -50,7 +58,11 @@
       const [x, y] = 뷰().바닥(p.x + s.오프[0], p.y + s.오프[1]);
       if (x - y < s.나.x - s.나.y - 0.05) s.뒤집기 = true; else if (x - y > s.나.x - s.나.y + 0.05) s.뒤집기 = false;
       s.나.x = 맞춤(x); s.나.y = 맞춤(y);
-      if (!s.가방 && G.거리([s.나.x, s.나.y], 시작) > 0.4) 판.아차('머리');
+      if (!s.가방 && G.거리([s.나.x, s.나.y], 시작) > 0.4) this.맨머리(s, 판);
+    },
+    맨머리(s, 판) {   // 처음 한 번은 제자리로 돌려보내고 알려 준다 → 또 그냥 나가면 아차
+      if (s.경고++) return 판.아차('머리');
+      s.끔 = false; s.키 = {}; s.나.x = 시작[0]; s.나.y = 시작[1]; G.소리('쓱');
     },
     뗌(s, p, 판) { if (s.끔) { s.끔 = false; 놓기(s, 판); } },
     키(s, k, 눌림, 판) {   // 스페이스: 가방 · 화살표: 걷기(떼면 그 자리)
@@ -61,22 +73,22 @@
 
     갱신(s, dt, 판) {
       s.t += dt;
-      G.카메라.흔들 = 1.2 + Math.sin(s.t * 2) * 0.6;   // 약한 여진
       const K = s.키;
       if (K.ArrowLeft || K.ArrowRight || K.ArrowUp || K.ArrowDown) {
         const sx = (K.ArrowRight ? 1 : 0) - (K.ArrowLeft ? 1 : 0), sy = (K.ArrowDown ? 1 : 0) - (K.ArrowUp ? 1 : 0), sp = 3 * dt * 0.7;
         s.나.x = 맞춤(s.나.x + (sx + sy) * sp); s.나.y = 맞춤(s.나.y + (sy - sx) * sp);
-        if (!s.가방 && G.거리([s.나.x, s.나.y], 시작) > 0.4) return 판.아차('머리');
+        if (!s.가방 && G.거리([s.나.x, s.나.y], 시작) > 0.4) return this.맨머리(s, 판);
       }
       if ((s.끔 || K.ArrowLeft || K.ArrowRight || K.ArrowUp || K.ArrowDown) && 안(구역.건물옆, s.나.x, s.나.y)) { if ((s.옆 += dt) > 0.25) return 판.아차('건물'); }
       else s.옆 = 0;
       if (Math.random() < dt * 3) s.조각.push({ x: 2.6 + Math.random() * 5, z: 2.6, vz: 0 });   // 유리창에서 떨어지는 작은 조각(하늘색)
       for (const c of s.조각) { c.vz -= 6 * dt; c.z += c.vz * dt; }
+      for (const c of s.조각) if (c.z <= 0) { const [x, y] = 뷰().점(c.x, G.그림있음('학교운동장') ? 1.6 : 0.3); for (let i = 0; i < 4; i++) G.알갱이({ x, y, vx: (Math.random() - 0.5) * 90, vy: -40 - Math.random() * 40, 무게: 260, 크기: 4, 삶: 0.45, 모양: '별', 색: '#9CC4DC' }); }   // 바닥에 부딪혀 튐
       s.조각 = s.조각.filter(c => c.z > 0);
     },
 
     그리기(s, g) {
-      const v = 뷰(), P = v.점, t = s.t, W = G.W, H = G.H;
+      const v = 뷰(), P = v.점, t = G.때, W = G.W, H = G.H;
       if (v.그림) G.배경(g, v);   // 그림 안에 운동장·학교·차·흰 동그라미가 있다
       else {
       g.fillStyle = '#DCE6EC'; g.fillRect(0, 0, W, H);
@@ -92,6 +104,11 @@
       G.다각형(g, [P(0.9, 0, 0), P(2.1, 0, 0), P(2.1, 0, 2.0), P(0.9, 0, 2.0)], '#8A6040');
       }
       if (v.그림) G.다각형(g, Array.from({ length: 28 }, (_, i) => P(목표[0] + Math.cos(i / 28 * 6.283) * 목표반, 목표[1] + Math.sin(i / 28 * 6.283) * 목표반)), 'rgba(46,125,91,.16)', 'rgba(46,125,91,.7)', 2);   // 모이는 곳 표시
+      if (s.가방) {   // 갈 곳을 알려 주는 초록 빛기둥
+        const [x, y] = P(...목표), w = v.k * 목표반 * 0.9, h = H * 0.2, 빛 = g.createLinearGradient(0, y - h, 0, y);
+        빛.addColorStop(0, 'rgba(90,200,140,0)'); 빛.addColorStop(1, `rgba(90,200,140,${0.5 + 0.12 * Math.sin(t * 3)})`);
+        g.fillStyle = 빛; g.fillRect(x - w, y - h, w * 2, h); g.beginPath(); g.ellipse(x, y, w, w * 0.5, 0, 0, Math.PI); g.fill();
+      }
       // 깊이 정렬: 차 · 나 · 떨어지는 조각
       const 목록 = [];
       const c = 구역.차;
@@ -107,7 +124,7 @@
       if (!s.가방) {
         const [bx, by] = 가방단추(), r = Math.max(40, G.W * 0.12);
         g.fillStyle = 'rgba(255,255,255,.94)'; g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill();
-        g.strokeStyle = 'rgba(169,72,47,.7)'; g.lineWidth = 3; g.beginPath(); g.arc(bx, by, r + 3 * Math.sin(t * 4), 0, 7); g.stroke();
+        G.여기(g, bx, by, r);
         g.fillStyle = '#5F7FA3'; G.둥근네모(g, bx - r * 0.45, by - r * 0.35, r * 0.9, r * 0.65, 8); g.fill();
         g.strokeStyle = '#4A6789'; g.lineWidth = 4; g.beginPath(); g.arc(bx, by - r * 0.35, r * 0.22, Math.PI, 0); g.stroke();
         G.글씨(g, '가방', bx, by + r * 0.62, 18);
@@ -118,7 +135,7 @@
         네모({ x0: 0.3, x1: 크기 - 0.3, y0: 0.3, y1: 크기 - 0.3 }, '#1D5FB8'); 네모(구역.건물옆, '#A9482F'); 네모(구역.차, '#A9482F');
         g.setLineDash([]);
       }
-      G.글씨(g, !s.가방 ? '가방으로 머리를 가려용' : '건물에서 떨어진 운동장 가운데로!', W / 2, H * 0.78, 20);
+      G.글씨(g, !s.가방 ? (s.경고 ? '잠깐! 가방부터 톡 눌러용' : '가방으로 머리를 가려용') : '건물에서 떨어진 운동장 가운데로!', W / 2, H * 0.78, 20);
     }
   };
   G.미니게임(def);

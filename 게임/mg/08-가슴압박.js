@@ -50,7 +50,13 @@
   }
   G.마네킹 = 마네킹;
 
-  function 누르기(s) { s.시각.push(s.t); s.눌림 = 0.14; G.소리('누름'); }
+  function 누르기(s) {   // 박자가 맞으면 초록 물결 + 반짝임, 어긋나면 주황 물결
+    const n = s.시각.length, 간격 = n ? s.t - s.시각[n - 1] : 0, 맞음 = 간격 >= 빠름한계 && 간격 <= 느림한계, c = 가슴();
+    s.시각.push(s.t); s.눌림 = 0.14; G.소리('누름'); G.진동(15);
+    if (맞음) s.잘++;
+    G.알갱이({ x: c.x, y: c.y, 모양: '고리', 크기: c.r * 2.6, 삶: 0.6, 색: 맞음 || !n ? '#2E9E5B' : '#E0853A' });
+    if (맞음) for (let i = 0; i < 5; i++) { const w = Math.random() * 6.28; G.알갱이({ x: c.x + Math.cos(w) * c.r, y: c.y + Math.sin(w) * c.r, vx: Math.cos(w) * 90, vy: Math.sin(w) * 90, 크기: 6, 삶: 0.45, 모양: '별', 색: '#FFC83D' }); }
+  }
 
   const def = {
     번호: 8, 이름: '가슴압박', 분야: '응급처치', 시간: 6,
@@ -69,9 +75,13 @@
     자리: () => { const c = 가슴(); return { 가슴: [c.x, c.y] }; },
 
     // 할 일 손가락 힌트(흐름.js 가 처음과 멈췄을 때 그림): 점 · 끌어(끌기) · 꾹(누르고 있기) · 늦게(고르는 게 배울 내용이라 3초 멈췄을 때만)
-    힌트() { return { 점: this.자리().가슴 }; },
-    준비(s) { s.t = 0; s.시각 = []; s.다음박 = 첫박; s.눌림 = 0; s.빗맞음 = 0; },
-    누름(s, p) { const c = 가슴(); if (Math.hypot(p.x - c.x, p.y - c.y) < c.r) 누르기(s); else s.빗맞음 = 0.9; },
+    힌트() { const c = 가슴(); return { 점: [c.x + c.r, c.y], 옆: true }; },   // 누르는 두 손과 겹치지 않게 오른쪽에서 가리킨다
+    // 하는 중 위쪽 띠에 나오는 설명(흐름.js). 행동요령은 위 '이렇게'의 말만 쓴다
+    설명: s => (s.시각.length < 1 ? '가슴 한가운데를 약 5cm 깊이로 눌러요.' : s.시각.length < 7 ? '1분에 100~120번 빠르기로 눌러요.' : '구급대가 올 때까지 멈추지 않아요.'),
+    방법: ['큰 고리가 작아져 손에 닿을 때 톡 눌러요.', '딱딱 소리에 맞춰 끝까지 계속 눌러요.'],   // 게임 하는 법(손가락으로 무엇을 하는지)
+    걸음: s => [Math.min(2, Math.floor(s.잘 / 4)), 3],
+    준비(s) { s.t = 0; s.시각 = []; s.잘 = 0; s.다음박 = 첫박; s.눌림 = 0; s.빗맞음 = 0; },
+    누름(s, p) { const c = 가슴(); if (Math.hypot(p.x - c.x, p.y - c.y) < c.r * 1.2) 누르기(s); else s.빗맞음 = 0.9; },
     키(s, k, 눌림) { if (눌림 && (k === ' ' || k === 'Enter')) 누르기(s); },
 
     갱신(s, dt, 판) {
@@ -83,7 +93,7 @@
     시간끝(s, 판) { const r = 판정(s.시각, 판.t); if (r) 판.아차(r); else 판.성공(); },
 
     그리기(s, g) {
-      const W = G.W, H = G.H, t = s.t, c = 가슴(), 흔 = Math.sin(t * 0.9) * W * 0.012, 눌 = s.눌림 > 0 ? 1 : 0;
+      const W = G.W, H = G.H, t = G.때, c = 가슴(), 흔 = Math.sin(t * 0.9) * W * 0.012, 눌 = s.눌림 > 0 ? 1 : 0;
       g.save(); g.translate(-흔 * 0.5, 0);   // 뒤: 공원 잔디 · 길 · 나무
       if (!G.덮기(g, '공원-가까이')) {
       const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#B7B38A'); gr.addColorStop(1, '#A39B56');
@@ -99,14 +109,15 @@
 
       // 박자 원: 큰 고리가 줄어들다가 손에 닿는 순간이 '지금 누르기' (밝기는 그대로 — 깜빡임 없음)
       const ph = s.t < 첫박 ? 1 - (첫박 - s.t) / 박자 : ((s.t - 첫박) % 박자) / 박자;
-      g.strokeStyle = `rgba(169,72,47,${0.35 + 0.5 * ph})`; g.lineWidth = 5;
-      g.beginPath(); g.arc(c.x, c.y, c.r * (1 + 1.3 * (1 - ph)), 0, 7); g.stroke();
-      g.setLineDash([5, 5]); g.strokeStyle = 'rgba(51,36,26,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(c.x, c.y, c.r, 0, 7); g.stroke(); g.setLineDash([]);
+      const R = c.r * 1.2;   // 누를 곳: 노란 바탕 + 초록 고리(살색 마네킹·손과 뚜렷이 다르게)
+      g.fillStyle = 'rgba(255,226,110,.75)'; g.beginPath(); g.arc(c.x, c.y, R, 0, 7); g.fill();
+      G.겹선(g, 6, G.초록, () => g.arc(c.x, c.y, R, 0, 7));
+      g.globalAlpha = 0.45 + 0.55 * ph; G.겹선(g, 9, G.빨강, () => g.arc(c.x, c.y, R * (1 + 1.1 * (1 - ph)), 0, 7)); g.globalAlpha = 1;
 
       g.save(); g.translate(흔, 눌 * 9);   // 앞: 깍지 낀 두 손
-      const 손 = G.그림('두손-압박');
+      const 손 = G.두른그림('두손-압박');
       if (손) {   // 그림: 손꿈치가 그림 위쪽 0.3 쯤 → 가슴 한가운데에 맞추고, 팔은 화면 아래로 빠진다
-        const w = Math.min(W * 0.62, c.r * 3.6), h = w * 손.naturalHeight / 손.naturalWidth;
+        const w = Math.min(W * 0.62, c.r * 3.6), h = w * 손.height / 손.width;
         G.그림자(g, c.x, c.y + 6, c.r * 0.7, c.r * 0.25);
         g.drawImage(손, c.x - w / 2, c.y - h * 0.3, w, h);
       } else {
@@ -119,7 +130,7 @@
       g.restore();
 
       const n = s.시각.length;
-      G.글씨(g, n + '번', W / 2, H * 0.8, 34);
+      G.글씨(g, n + '번', W / 2, H * 0.8, 34 + s.눌림 * 70);
       let 말 = '';
       if (s.빗맞음) 말 = '가슴 한가운데를 눌러용';
       else if (n >= 4) {
