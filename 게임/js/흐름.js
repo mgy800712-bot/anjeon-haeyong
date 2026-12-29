@@ -1,12 +1,12 @@
-/* 안전해용 게임 — 흐름: 시작 → 명령어(처음 하는 게임은 행동요령을 읽고 「시작」) → 미니게임(위쪽 띠에 단계마다 설명) → 잘했어요! / 아차! 3초 전 카드 → … → 결과
-   순서: 틀.js 의 G.차례표대로 13종을 한 번씩. 다음 도전은 이어서(도전할 때마다 앞 게임만 되풀이하지 않게)
+/* 안전해용 게임 — 흐름: 시작 → 명령어(처음 하는 게임은 행동요령을 읽고 「시작」) → 미니게임(위쪽 띠에 단계마다 설명) → 잘했어요! / 아차! 3초 전 카드 → … → 결과(모든 게임을 다 하면 「완주!」와 인증서)
+   순서: 틀.js 의 G.차례표대로 모든 게임을 한 번씩. 다음 도전은 이어서(도전할 때마다 앞 게임만 되풀이하지 않게)
    친절한 안내: 시작 전 '게임 하는 법', 손대기 전 '손대면 시작해요', 설명 띠의 단계 점, 한 단계 해낼 때마다 칭찬(반짝임), 틀려도 '괜찮아요'
    템포(제한시간 배율·빨라짐·명령어 읽는 시간)는 틀.js 의 G.템포 한곳에서 정한다
    아차 카드의 '다시 해 보기' = 같은 게임 연습 판(점수·하트 그대로, 같은 상황, 손가락 힌트가 늘 보임) — 몸에 익을 때까지 바로 반복
    판은 처음 손댈 때까지 시간이 흐르지 않고, 게임마다 '힌트'(손가락)로 할 일을 보여 준다(처음, 그리고 1.5초 동안 멈췄을 때)
    주제별 배우기: 마을(js/마을.js)에서 건물을 고르면 그 주제 게임을 차례로, 시간 넉넉히, 성공해도 행동요령 카드
    천천히 모드(설정): 시간 더 넉넉히 · 빨라짐 없음 · 글씨·버튼 크게. 가슴압박 박자는 그대로(게임 안 상수)
-   시연 모드: 제목을 세 번 누르거나 키보드 A → 미니게임 목록에서 바로 실행
+   시연 모드: 제목을 세 번 누르거나 키보드 A → 미니게임 목록에서 바로 실행(행사 모드에서는 막음)
    점검 주소: index.html?mg=번호&auto=win(또는 lose) → 그 게임을 열고 저절로 성공/실패 화면까지 간다. ?선 → 바닥·가림선 보기
    설정: 소리 · 천천히 모드 · 글씨 크게 · 가벼운 화면(해상도 1배, 그림자·시차 층 생략 — 판 중에 28fps 밑이면 저절로 켬)
    결과: 점수 · 오늘 배운 행동요령(틀린 것 먼저) · 인증서(js/인증서.js, 이름은 저장·전송 없음) · 웹판(http)에서만 공유
@@ -33,11 +33,8 @@
   const X = '<svg class="mk no" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>';
   const 하트 = on => `<svg class="heart${on ? '' : ' off'}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.6-9.2A5.3 5.3 0 0 1 12 6.1a5.3 5.3 0 0 1 9.6 5.2C19.5 15.9 12 20.5 12 20.5z"/></svg>`;
 
-  G.소리켬 = 저장.읽기('소리') !== '0';
   G.조용히 = matchMedia('(prefers-reduced-motion: reduce)').matches;
   G.선보기 = Q.has('선');
-  G.천천히 = 저장.읽기('천천히') === '1';
-  G.크게 = 저장.읽기('크게') === '1';
   G.가벼움 = 저장.읽기('가벼움') === '1';
   const 설정 = window.우리시설정 || {};
   const 행사 = Q.has('행사') ? Math.max(30, +Q.get('행사') || 120) : 0;   // 한 판 최대 시간(초), 0 = 행사 모드 아님   // 공통/우리시-설정.js — 깨지거나 없으면 모두 빈칸처럼
@@ -45,9 +42,7 @@
   /* ── 화면 크기 ── */
   let DPR = 1;
   function 맞추기() {
-    DPR = G.가벼움 ? 1 : Math.min(2, window.devicePixelRatio || 1);
-    const r = cv.getBoundingClientRect();
-    G.W = r.width; G.H = r.height;
+    G.재기(cv); DPR = G.배 * (G.가벼움 ? 1 : Math.min(2, window.devicePixelRatio || 1));
     cv.width = Math.round(G.W * DPR); cv.height = Math.round(G.H * DPR);
   }
   addEventListener('resize', 맞추기); 맞추기();
@@ -79,7 +74,7 @@
 
   function 시작판(mg, 단계, 빨라짐, 이전) {
     판 = 판만들기(mg, 단계, 이전);
-    $('cmdWord').textContent = 판.문구.명령어;
+    $('cmdWord').textContent = 판.문구.명령어; $('cmdWord').style.setProperty('--글자', 판.문구.명령어.length);
     $('cmdSit').textContent = 이전 ? '손가락 표시를 따라 천천히 해 봐요' : 판.문구.상황;
     $('cmdFast').hidden = !빨라짐;
     $('hud').hidden = false; $('hearts').hidden = 시연 || !!배움; $('score').hidden = 시연;
@@ -88,7 +83,7 @@
     $('cmd').classList.toggle('read', 판.읽기); $('cmdRead').hidden = !판.읽기;
     $('cmdHow').innerHTML = 판.문구.이렇게.map(s => `<li>${esc(s)}</li>`).join('');
     $('cmdPlay').innerHTML = mg.방법.map(s => `<li>${esc(s)}</li>`).join('');
-    $('cmdStep').textContent = 도전 && !이전 && !시연 && !배움 ? `${(차례 - 1) % G.차례표.length + 1} / ${G.차례표.length}번째` : ''; $('cmdStep').hidden = !$('cmdStep').textContent;
+    $('cmdStep').textContent = 도전 && !이전 && !시연 && !배움 ? `${도전.판수} / ${G.차례표.length}번째` : ''; $('cmdStep').hidden = !$('cmdStep').textContent;
     $('tip').hidden = true; $('pause').hidden = true;
     모드 = '명령'; 모드t = 0; 보이기('cmd'); G.소리('명령');
   }
@@ -100,6 +95,9 @@
     시작판(mg, 단계, 단계 > 도전.단계);
     도전.단계 = 단계;
   }
+
+  const 다했나 = () => 도전.판수 >= G.차례표.length;   // 모든 게임을 한 번씩 다 함
+  const 끝났나 = () => 도전.하트 <= 0 || 행사남은() <= 0 || 다했나();
 
   function 도전시작() {
     G.소리깨우기(); 시연 = false; 배움 = null;
@@ -121,7 +119,7 @@
     $('ahaDid').textContent = 키 ? (p.문구.아차[키] || p.문구.아차.시간 || '') : '';
     $('ahaHow').innerHTML = p.문구.이렇게.map(s => `<li>${esc(s)}</li>`).join('');
     $('ahaSrc').textContent = p.문구.출처 ? '출처: ' + p.문구.출처 : '';
-    $('ahaNext').textContent = 시연 ? '목록으로' : 배움 ? '다음' : 도전.하트 <= 0 || 행사남은() <= 0 ? '결과 보기' : '계속';
+    $('ahaNext').textContent = 시연 ? '목록으로' : 배움 ? '다음' : 끝났나() ? '결과 보기' : '계속';
     $('ahaRetry').hidden = !키;
     $('ahaCheer').hidden = !키; $('ahaCheer').textContent = 도전 ? '괜찮아요! 연습은 하트가 줄지 않아요' : '괜찮아요! 몇 번이든 다시 해 봐요';
     모드 = '아차'; 모드t = 0; 보이기(null); G.소리(키 ? '아차' : '팡');
@@ -137,7 +135,7 @@
       if (++배움.차례 < 목록.length) return 시작판(목록[배움.차례], 0, false);
       끝난주제.add(배움.주제); return 마을열기();
     }
-    if (도전.하트 <= 0 || 행사남은() <= 0) return 결과();
+    if (끝났나()) return 결과();
     다음판();
   }
 
@@ -159,6 +157,10 @@
     const 한것 = new Set(도전.기록.map(r => r.mg));
     마지막 = { 점수: 도전.점수, 성공: 도전.기록.filter(r => r.맞음).length, 판수: 도전.기록.length,
       분야: G.인증서.분야들.filter(f => [...한것].some(m => m.분야 === f)), 명령어: [...한것].map(m => G.문구(m).명령어) };
+    const 완주 = 다했나();
+    $('resTitle').textContent = 완주 ? `${G.차례표.length}가지 완주!` : '오늘의 점수'; $('resTitle').classList.toggle('done', 완주);
+    // 인증서는 끝까지 한 사람에게만: 모든 게임을 다 했거나, 행사 부스에서 시간이 다 될 때까지 하트가 남음
+    const 인증 = (완주 || (행사 && 도전.하트 > 0)) && 마지막.성공 > 0; $('certOpen').hidden = !인증; $('resCert').hidden = 인증;
     올린 = false; $('rankForm').hidden = !행사 || !도전.점수; $('rankName').value = ''; $('rankMsg').textContent = '';
     순위보이기();
     보이기('result');
@@ -198,12 +200,14 @@
   // 1분 동안 손대지 않으면 처음으로(다음 사람이 앞사람 별명·점수 입력칸을 보지 않게). 판 중에는 세지 않음 — 단 손대기 전 멈춰 있는 판은 셈
   let 손댐 = performance.now();
   for (const ev of ['pointerdown', 'keydown', 'input']) addEventListener(ev, () => { 손댐 = performance.now(); }, true);
-  if (행사) setInterval(() => { const 멈춘판 = 판 && (모드 === '판' && !판.손댐 || 모드 === '명령' && 판.읽기); if ((멈춘판 || !['시작', '명령', '판'].includes(모드)) && performance.now() - 손댐 > 60000) 처음(); }, 1000);
+  if (행사) setInterval(() => { const 멈춘판 = 판 && (모드 === '판' && !판.손댐 || 모드 === '명령' && 판.읽기); if ((멈춘판 || !['시작', '명령', '판'].includes(모드)) && performance.now() - 손댐 > 60000) 처음(); else if (모드 === '시작' && performance.now() - 손댐 > 60000) 새사람(); }, 1000);
+  function 새사람() { 설정읽기(); 본.clear(); 끝난주제.clear(); if (!$('start').classList.contains('on')) 보이기('start'); }   // 행사 부스: 앞사람이 바꾼 설정 · 본 설명을 지운다
 
   function 처음() {
     모드 = '시작'; 판 = null; 도전 = null; 시연 = false; 배움 = null; $('hud').hidden = true;
     $('best').textContent = +저장.읽기('최고') || 0;
     순위보이기();
+    if (행사) 새사람();
     보이기('start');
   }
 
@@ -267,7 +271,7 @@
   let 앞때 = performance.now();
   let 잰 = { n: 0, 합: 0 };   // 판 중 프레임 시간 — 90장 평균이 28fps보다 느리면 가벼운 화면으로
   function 프레임(now) {
-    const 날것 = Math.min(0.25, (now - 앞때) / 1000), dt = Math.min(0.05, 날것); 앞때 = now;
+    const 날것 = Math.min(0.25, (now - 앞때) / 1000), dt = G.눕힘 ? 0 : Math.min(0.05, 날것); 앞때 = now;
     if (모드 === '판' && !G.가벼움 && 판.t > 1) {
       잰.n++; 잰.합 += 날것;
       if (잰.n >= 90) { if (잰.합 / 잰.n > 1 / 28) 가벼움적용(true, true); 잰 = { n: 0, 합: 0 }; }
@@ -328,7 +332,7 @@
   }
 
   /* ── 입력: 터치·마우스(포인터) ── */
-  const 점 = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const 점 = e => G.점(cv, e);
   let 누름 = false;
   cv.addEventListener('pointerdown', e => {
     G.소리깨우기();
@@ -353,8 +357,8 @@
       if (게임키(k)) { e.preventDefault(); 판.손댐 = true; if (!e.repeat && 판.mg.키) 판.mg.키(판.s, k, true, 판); }
       return;
     }
-    if ((모드 === '시작' || 모드 === '결과') && (k === 'a' || k === 'A')) return 목록열기();
-    if (k === 'd' || k === 'D') { G.선보기 = !G.선보기; $('lines').checked = G.선보기; }
+    if (!행사 && (모드 === '시작' || 모드 === '결과') && (k === 'a' || k === 'A')) return 목록열기();
+    if (!행사 && (k === 'd' || k === 'D')) { G.선보기 = !G.선보기; $('lines').checked = G.선보기; }
     if (모드 === '아차' && (k === ' ' || k === 'Enter')) { e.preventDefault(); 계속(); }
     if (k === 'Escape' && (모드 === '마을' || 모드 === '목록')) 처음();
     if (k === 'Escape' && $('cert').classList.contains('on')) 보이기('result');
@@ -370,13 +374,14 @@
   $('townBack').onclick = 처음;
   $('townBtns').onclick = e => { const b = e.target.closest('button'); if (b) 주제고르기(+b.dataset.i); };
   $('setOpen').onclick = () => 보이기('settings');
-  $('setClose').onclick = 처음;
-  const 천천히적용 = () => { $('stage').classList.toggle('slow', G.천천히); $('slow').checked = G.천천히; };
-  $('slow').onchange = e => { G.천천히 = e.target.checked; 저장.쓰기('천천히', G.천천히 ? '1' : '0'); 천천히적용(); };
-  천천히적용();
-  const 크게적용 = () => { $('stage').classList.toggle('big', G.크게); $('big').checked = G.크게; };
-  $('big').onchange = e => { G.크게 = e.target.checked; 저장.쓰기('크게', G.크게 ? '1' : '0'); 크게적용(); };
-  크게적용();
+  $('setClose').onclick = () => 보이기('start');
+  // 소리 · 천천히 · 크게: 행사 부스에서 바꾼 것은 저장하지 않아 다음 사람은 처음 설정으로 시작한다(직원은 ?행사 없이 열어 정해 둔다)
+  const 설정적용 = () => { $('stage').classList.toggle('slow', G.천천히); $('stage').classList.toggle('big', G.크게); $('slow').checked = G.천천히; $('big').checked = G.크게; $('snd').checked = G.소리켬; };
+  function 설정읽기() { G.소리켬 = 저장.읽기('소리') !== '0'; G.천천히 = 저장.읽기('천천히') === '1'; G.크게 = 저장.읽기('크게') === '1'; 설정적용(); }
+  const 바꿈 = (이름, 값) => { if (!행사) 저장.쓰기(이름, 값 ? '1' : '0'); 설정적용(); };
+  $('slow').onchange = e => 바꿈('천천히', G.천천히 = e.target.checked);
+  $('big').onchange = e => 바꿈('크게', G.크게 = e.target.checked);
+  설정읽기();
   function 가벼움적용(켬, 저장함) { G.가벼움 = 켬; $('lite').checked = 켬; if (저장함) 저장.쓰기('가벼움', 켬 ? '1' : '0'); 맞추기(); }
   $('lite').onchange = e => 가벼움적용(e.target.checked, true);
   $('lite').checked = G.가벼움;
@@ -407,18 +412,22 @@
   $('ahaRetry').onclick = () => { if (모드 === '아차' && 판) 시작판(판.mg, 판.단계, false, 판); };
   $('lines').onchange = e => { G.선보기 = e.target.checked; };
   $('demoList').onclick = e => { const b = e.target.closest('button'); if (b) { G.소리깨우기(); 시작판(G.목록[+b.dataset.i], 0, false); } };
-  $('snd').checked = G.소리켬;
-  $('snd').onchange = e => { G.소리켬 = e.target.checked; 저장.쓰기('소리', G.소리켬 ? '1' : '0'); G.소리깨우기(); G.소리('딸깍'); };
+  $('snd').onchange = e => { 바꿈('소리', G.소리켬 = e.target.checked); G.소리깨우기(); G.소리('딸깍'); };
   let 제목눌림 = [];
   $('title').addEventListener('click', () => {   // 제목 세 번 → 시연 모드
     const n = performance.now(); 제목눌림 = 제목눌림.filter(x => n - x < 1200); 제목눌림.push(n);
-    if (제목눌림.length >= 3) { 제목눌림 = []; 목록열기(); }
+    if (제목눌림.length >= 3 && !행사) { 제목눌림 = []; 목록열기(); }
   });
   document.addEventListener('click', e => { if (e.target.closest('button')) G.소리('딸깍'); }, true);
   addEventListener('visibilitychange', () => { if (document.hidden && 모드 === '판' && 시연) 목록열기(); });
 
   /* ── 시작 ── */
-  $('ver').textContent = 'v' + G.버전 + (행사 ? ` · 행사 모드(한 판 ${행사}초)` : '');
+  if (행사) {   // 대피계획도 행사 모드로 이어 연다(1분 뒤 지우기) · 이름이 든 인증서 그림이 기기에 남지 않게 인쇄만
+    for (const a of document.querySelectorAll('a[href*="대피계획/"]')) a.href += '?행사';
+    $('certSave').hidden = $('certTip').hidden = true; $('certImg').style.pointerEvents = 'none';
+  }
+  $('games').hidden = !!행사;   // 긴 도전 게임에는 한 판 시간 제한 · 1분 뒤 처음으로가 없어 행사 부스에서는 숨긴다
+  $('ver').textContent = 'v' + G.버전 + (행사 ? ` · 행사 ${행사}초` : '');
   const 기관줄 = [설정.기관표시, 설정.문의처].filter(Boolean).join(' · ');   // 비어 있으면 줄을 숨김
   $('org').hidden = !기관줄; $('org').textContent = 기관줄;
   처음();

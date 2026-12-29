@@ -4,7 +4,7 @@
   'use strict';
 
   const P = window.대피계획;
-  const VERSION = '0.8.1';
+  const VERSION = '0.8.3';
   const KINSHIP = ['나', '엄마', '아빠', '할머니', '할아버지', '아이', '아기', '반려동물'];   // 그림: img/가족-○○
   // 위 진행 막대의 5단계 (화면 이름 앞부분으로 찾음). 단독주택은 피난시설 단계를 건너뛴다
   const STAGES = [['우리 집', ['집', '층']], ['피난시설', ['시설', '옥상']], ['소방시설', ['소화기', '감지기']], ['가족', ['가족']], ['만날 곳', ['만남']]];
@@ -620,14 +620,19 @@
      알림은 1초마다 다시 그려서 숨긴다(누르는 순간 숨기면 그 손가락이 알림 밑 단추를 누르게 됨) ── */
   if (EVENT) {
     const WARN = 40, LIMIT = 60, bar = $('idle'), sec = $('idle-sec'), EMPTY = JSON.stringify(S.a);
+    const BACK = document.referrer.startsWith(location.origin + '/') ? document.referrer : '';   // 게임이나 고르는 화면에서 왔으면 그리로 돌려보낸다(부스 기기가 이 화면에 머물지 않게)
     let last = Date.now();
     ['pointerdown', 'keydown', 'wheel', 'scroll', 'input', 'afterprint'].forEach(t =>
       window.addEventListener(t, () => { last = Date.now(); }, { capture: true, passive: true }));
     $('idle-keep').addEventListener('click', () => { bar.hidden = true; });
     setInterval(() => {
-      if (S.cur === '시작' && JSON.stringify(S.a) === EMPTY) last = Date.now();
+      if (!BACK && S.cur === '시작' && JSON.stringify(S.a) === EMPTY) last = Date.now();
       const left = LIMIT - Math.floor((Date.now() - last) / 1000);
-      if (left <= 0) { bar.hidden = true; reset(); go('시작'); return; }
+      if (left <= 0) {
+        bar.hidden = true; reset(); go('시작');
+        if (BACK) location.replace(BACK);
+        return;
+      }
       const warn = left <= LIMIT - WARN;
       if (warn && bar.hidden) announce(`${left}초 뒤 처음 화면으로 돌아가요. 이어 하려면 화면을 누르세요.`);
       bar.hidden = !warn;

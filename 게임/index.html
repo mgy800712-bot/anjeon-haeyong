@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#FBF4EA">
 <script>/* 기기 점검: 주소 끝에 ?점검 → 스크립트 오류를 알림 창으로(폰에는 콘솔이 없어서). 어디로도 보내지 않음 */
 if(new URLSearchParams(location.search).has('점검')){onerror=function(m,s,l){alert('오류: '+m+' ('+String(s).split('/').pop()+' '+l+'줄)')};onunhandledrejection=function(e){alert('오류: '+e.reason)}}</script>
-<link rel="stylesheet" href="../공통/색.css?v=0.8.2">
+<link rel="stylesheet" href="../공통/색.css?v=0.11.2">
 <style>
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -39,8 +39,8 @@ h1, h2, p { margin: 0; }
 .mk.ok { color: #2E7D5B; } .mk.no { color: var(--accent); }
 
 /* 시작 */
-#start { background: linear-gradient(rgba(251,244,234,0) 30%, rgba(251,244,234,.85) 70%); justify-content: flex-end; padding-bottom: 12vh; }
-#title { font-size: 56px; font-size: clamp(44px, 15cqw, 72px); line-height: 1.1; color: var(--accent); text-shadow: 0 3px 0 #fff, 0 0 18px #fff; cursor: default; margin-bottom: auto; margin-top: 9vh; }
+#start { background: linear-gradient(rgba(251,244,234,0) 30%, rgba(251,244,234,.85) 70%); justify-content: flex-end; padding-bottom: calc(12vh / var(--배, 1)); }
+#title { font-size: 56px; font-size: clamp(44px, 15cqw, 72px); line-height: 1.1; color: var(--accent); text-shadow: 0 3px 0 #fff, 0 0 18px #fff; cursor: default; margin-bottom: auto; margin-top: calc(9vh / var(--배, 1)); }
 #start .sub { font-weight: 800; font-size: 17px; background: rgba(255,255,255,.9); border-radius: 16px; padding: 8px 12px; }
 .small { min-height: 48px; font-size: 18px; padding: 0 16px; }
 .foot { font-size: 15px; color: var(--ink-soft); }
@@ -87,7 +87,7 @@ h1, h2, p { margin: 0; }
   #cmdRead .btn.main { min-height: 56px; }
 }
 #cmdWord {
-  font-weight: 900; font-size: 76px; font-size: clamp(60px, 22cqw, 110px); line-height: 1.05; color: var(--accent);
+  font-weight: 900; font-size: 60px; font-size: min(clamp(60px, 22cqw, 110px), calc(92cqw / var(--배, 1) / (var(--글자, 4) - .6))); line-height: 1.05; white-space: nowrap;   /* 다섯 글자부터는 한 줄에 들어오게 줄인다 */ color: var(--accent);
   -webkit-text-stroke: 3px #fff; paint-order: stroke fill; text-shadow: 0 5px 0 rgba(51,36,26,.25); animation: pop .25s ease-out both;
 }
 #cmdSit { font-weight: 800; font-size: 22px; text-wrap: balance; background: rgba(255,255,255,.92); border-radius: 24px; padding: 6px 18px; }
@@ -111,6 +111,7 @@ h1, h2, p { margin: 0; }
 .aha-btns { margin-top: 12px; position: sticky; bottom: 0; background: var(--surface); }
 #ahaCheer { width: 100%; text-align: center; font-weight: 800; font-size: 18px; color: #2E7D5B; }
 #resNew { font-weight: 900; font-size: 20px; color: #fff; background: #D98A2B; border-radius: 999px; padding: 3px 16px; animation: pop .3s ease-out both; }
+#resTitle.done { font-size: 36px; font-weight: 900; color: #2E7D5B; }
 #resMsg { font-weight: 800; color: #2E7D5B; text-wrap: balance; }
 
 /* 결과 */
@@ -138,10 +139,23 @@ h1, h2, p { margin: 0; }
   html, body { height: auto; overflow: visible; display: block; background: #fff; }
   #stage { container-type: normal; overflow: visible; width: auto; height: auto; box-shadow: none; background: none; }
   #stage > :not(#cert), #cert > :not(#certImg) { display: none !important; }
-  #cert { position: static; display: block; padding: 0; }
+  #stage > #cert { position: static; display: block; padding: 0; zoom: 1; }
   #certImg { display: block; width: 100%; box-shadow: none; border-radius: 0; }
 }
 a.btn.plan { display: inline-flex; align-items: center; text-decoration: none; }
+/* 그림 단추: 도전(가로로 긴 것)과 아래 한 줄(그림 위, 이름 아래) */
+#start #go { width: min(100%, 320px); min-height: 88px; padding: 0 22px; font-size: 34px; font-weight: 900; text-align: left; text-shadow: 0 2px 5px rgba(90,30,16,.8); background: linear-gradient(90deg, #A8442A 50%, rgba(168,68,42,0) 76%), #A8442A url("img/메뉴-도전.webp") right center / auto 100% no-repeat; }
+.menu { width: min(100%, 320px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#start .menu .btn { min-width: 0; min-height: 0; padding: 0; overflow: hidden; display: flex; flex-direction: column; font-size: 17px; text-decoration: none; }
+.menu img { display: block; width: 100%; height: auto; }
+.menu span { flex: 1; min-height: 50px; padding: 3px 0; display: flex; align-items: center; justify-content: center; }
+#start.ov .menu .btn:active, #start #go:active { transform: translateY(2px); }
+/* 긴 도전 게임 두 가지(탈출해용! · 길 터줘용!): 그 게임의 장면을 얹고 이름은 아래에 */
+#games { width: min(100%, 320px); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#start #games .btn { min-width: 0; min-height: 120px; padding: 0 10px 7px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; border: 0; color: #fff; text-align: left; text-decoration: none; text-shadow: 0 2px 4px rgba(24,14,22,.95); box-shadow: 0 4px 0 #18111C; background: linear-gradient(rgba(24,14,22,0) 42%, rgba(24,14,22,.92) 72%), #18111C var(--그림) center top / 100% auto no-repeat; }
+#games b { font-size: 22px; font-weight: 900; line-height: 1.2; white-space: nowrap; } #games span { font-size: 15px; line-height: 1.25; white-space: nowrap; }
+@media (max-height: 700px) { #start { padding-bottom: 14px; gap: 10px; } #title { margin-top: 0; } #start #go { min-height: 78px; } #start #games .btn { min-height: 112px; } }   /* 낮은 폰: 제목이 화면 위로 밀려나지 않게 */
+@media (max-height: 600px) { #start { padding-top: 10px; gap: 8px; } #title { font-size: 40px; } #start .sub { font-size: 15px; padding: 5px 10px; } #start #go { min-height: 66px; } #start #games .btn { min-height: 104px; } }
 .btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 
 /* 배우기: 잘했어요 카드 */
@@ -163,12 +177,15 @@ a.btn.plan { display: inline-flex; align-items: center; text-decoration: none; }
 #townBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
 #townBtns .btn { display: flex; align-items: center; gap: 6px; text-align: left; padding: 6px 12px; background: rgba(255,255,255,.94); }
 #townBtns small { display: block; font-weight: 600; color: var(--ink-soft); font-size: 15px; }
+#townBtns .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (max-height: 600px) { #town { padding-top: 10px; } #townBtns { gap: 6px; } #townBtns .btn { min-height: 48px; } #townBtns small { font-size: 14px; } }   /* 낮은 폰: 마을이 덜 가리게 */
 #townBtns .btn:disabled { opacity: .5; }
 
 /* 천천히 모드: 글씨·버튼 크게 */
 #stage.slow, #stage.big { font-size: 21px; }
 #stage.slow .btn, #stage.big .btn { min-height: 60px; font-size: 22px; }
 #stage.slow .btn.main, #stage.big .btn.main { min-height: 72px; font-size: 27px; }
+#stage.slow .menu .btn, #stage.big .menu .btn { font-size: 19px; }
 #stage.slow #ahaHow, #stage.big #ahaHow { font-size: 22px; }
 #stage.slow .aha-did b, #stage.big .aha-did b { font-size: 27px; }
 #stage.slow #resList li, #stage.big #resList li { font-size: 21px; }
@@ -182,7 +199,22 @@ a.btn.plan { display: inline-flex; align-items: center; text-decoration: none; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 700; }
 .check input { width: 24px; height: 24px; }
 
+@media (max-height: 760px) {   /* 작은 폰의 아차 카드: 배울 말이 단추에 가리지 않게 단추를 한 줄로 */
+  .aha-top { padding: 14px 14px 6px; gap: 6px; }
+  .aha-did { padding: 8px 14px; }
+  .aha-card { max-height: 76%; padding: 12px 16px; }
+  #ahaHow { margin: 6px 0 4px; font-size: 18px; line-height: 1.4; }
+  #stage.slow #ahaHow, #stage.big #ahaHow { font-size: 20px; }
+  .aha-btns { margin-top: 6px; flex-wrap: nowrap; }
+  #stage .aha-btns .btn { min-width: 0; min-height: 56px; padding: 0 14px; font-size: 20px; }
+  #stage .aha-btns .btn.main { flex: 1; font-size: 22px; }
+  #ahaCheer { display: none; }
+}
 @media (prefers-reduced-motion: reduce) { #cmdWord, #tip, #pause.yes, #tipPips i, #resNew, .aha-did { animation: none; } }
+/* 큰 화면(전시관 · 태블릿)에서는 글·단추도 그림과 같은 배율로(틀.js G.재기) */
+#stage > :not(canvas) { zoom: var(--배, 1); }
+#turn { display: none; position: fixed; inset: 0; z-index: 9; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: var(--bg); color: var(--ink); font-size: 24px; font-weight: 900; }
+.눕힘 #turn { display: flex; } #turn svg { width: 72px; height: 72px; color: var(--accent); }
 </style>
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
@@ -207,12 +239,19 @@ a.btn.plan { display: inline-flex; align-items: center; text-decoration: none; }
 
   <section id="start" class="ov on" aria-labelledby="title">
     <h1 id="title">안전해용!</h1>
-    <p class="sub">13가지 안전 행동을 게임으로 익혀요<br>틀려도 바로 다시 해 볼 수 있어요</p>
+    <p class="sub">18가지 안전 행동을 게임으로 익혀요<br>틀려도 바로 다시 해 볼 수 있어요</p>
     <button id="go" class="btn main">도전</button>
+    <div id="games">
+      <a id="escape" class="btn" href="탈출.html" style="--그림:url('img/메뉴-탈출.webp')"><b>탈출해용!</b><span>불길 피해 탈출</span></a>
+      <a id="road" class="btn" href="길터줘.html" style="--그림:url('img/메뉴-길터줘.webp')"><b>길 터줘용!</b><span>소방차 길 열기</span></a>
+    </div>
     <p>최고 점수 <b id="best">0</b>점</p>
     <ol id="rankStart" class="rank" hidden aria-label="오늘의 순위"></ol>
-    <div class="btns"><button id="learn" class="btn">주제별 배우기</button><button id="setOpen" class="btn">설정</button></div>
-    <a class="btn plan" href="../대피계획/index.html">우리 집 대피계획 만들기</a>
+    <div class="menu">
+      <button id="learn" class="btn"><img src="img/메뉴-배우기.webp" alt="" width="330" height="220"><span>주제별<br>배우기</span></button>
+      <a class="btn" href="../대피계획/index.html"><img src="img/메뉴-계획.webp" alt="" width="330" height="220"><span>우리 집<br>대피계획</span></a>
+      <button id="setOpen" class="btn"><img src="img/메뉴-설정.webp" alt="" width="330" height="220"><span>설정</span></button>
+    </div>
     <p class="foot" id="org" hidden></p>
     <p class="foot">개인정보를 모으지 않아요 · <span id="ver"></span></p>
   </section>
@@ -251,7 +290,8 @@ a.btn.plan { display: inline-flex; align-items: center; text-decoration: none; }
     <p class="score-big"><span id="resScore">0</span><small style="font-size:28px">점</small></p>
     <p id="resMsg"></p>
     <p>성공 <b id="resRounds"></b> · 최고 <b id="resBest">0</b>점</p>
-    <div class="btns"><button id="certOpen" class="btn">인증서</button><button id="again" class="btn main">다시</button><button id="home" class="btn">처음으로</button><button id="share" class="btn" hidden>공유</button></div>
+    <p id="resCert" class="foot">끝까지 하면 인증서를 받을 수 있어요</p>
+    <div class="btns"><button id="certOpen" class="btn main">인증서</button><button id="again" class="btn main">다시</button><button id="home" class="btn">처음으로</button><button id="share" class="btn" hidden>공유</button></div>
     <form id="rankForm" hidden>
       <label for="rankName">오늘의 순위에 올리기 <small>별명 3~6자 · 실제 이름은 쓰지 마세요 · 이 기기에만 남아요</small></label>
       <div><input id="rankName" maxlength="6" autocomplete="off" spellcheck="false"><button class="btn main">올리기</button></div>
@@ -268,7 +308,7 @@ a.btn.plan { display: inline-flex; align-items: center; text-decoration: none; }
     <h2 id="certTitle">인증서</h2>
     <label>이름 <small>쓰지 않아도 돼요 · 어디에도 저장하지 않아요</small><input id="certName" maxlength="12" autocomplete="off" spellcheck="false"></label>
     <img id="certImg" alt="안전해용 인증서 그림">
-    <p class="foot">그림을 길게 누르면 저장할 수도 있어요</p>
+    <p id="certTip" class="foot">그림을 길게 누르면 저장할 수도 있어요</p>
     <div class="btns"><button id="certPrint" class="btn">인쇄</button><button id="certSave" class="btn">그림 저장</button><button id="certClose" class="btn main">닫기</button></div>
   </section>
 
@@ -297,26 +337,32 @@ a.btn.plan { display: inline-flex; align-items: center; text-decoration: none; }
     <button id="demoBack" class="btn">처음으로</button>
   </section>
 </div>
+<div id="turn" role="alert"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="14" width="11" height="7" rx="1.5" opacity=".45"/><rect x="15" y="8" width="7.5" height="13" rx="1.5"/><path d="M5 11a7 7 0 0 1 7.5-6M10 2.5L12.5 5 10 7.5"/></svg>휴대폰을 세로로 돌려 주세요</div>
 <noscript><p>이 게임은 자바스크립트가 켜져 있어야 동작해요.</p></noscript>
-<script src="../공통/행동요령.js?v=0.8.2"></script>
-<script src="../공통/우리시-설정.js?v=0.8.2"></script>
-<script src="img/목록.js?v=0.8.2"></script>
-<script src="js/틀.js?v=0.8.2"></script>
-<script src="js/마을.js?v=0.8.2"></script>
-<script src="js/인증서.js?v=0.8.2"></script>
-<script src="mg/01-소화기.js?v=0.8.2"></script>
-<script src="mg/02-연기대피.js?v=0.8.2"></script>
-<script src="mg/03-아파트화재.js?v=0.8.2"></script>
-<script src="mg/04-지진.js?v=0.8.2"></script>
-<script src="mg/05-잠가용.js?v=0.8.2"></script>
-<script src="mg/06-밖으로.js?v=0.8.2"></script>
-<script src="mg/07-도움요청.js?v=0.8.2"></script>
-<script src="mg/08-가슴압박.js?v=0.8.2"></script>
-<script src="mg/09-자동심장충격기.js?v=0.8.2"></script>
-<script src="mg/10-빙판길.js?v=0.8.2"></script>
-<script src="mg/11-난방기.js?v=0.8.2"></script>
-<script src="mg/12-블랙아이스.js?v=0.8.2"></script>
-<script src="mg/13-눈치우기.js?v=0.8.2"></script>
-<script src="js/흐름.js?v=0.8.2"></script>
+<script src="../공통/행동요령.js?v=0.11.2"></script>
+<script src="../공통/우리시-설정.js?v=0.11.2"></script>
+<script src="img/목록.js?v=0.11.2"></script>
+<script src="js/틀.js?v=0.11.2"></script>
+<script src="js/마을.js?v=0.11.2"></script>
+<script src="js/인증서.js?v=0.11.2"></script>
+<script src="mg/01-소화기.js?v=0.11.2"></script>
+<script src="mg/02-연기대피.js?v=0.11.2"></script>
+<script src="mg/03-아파트화재.js?v=0.11.2"></script>
+<script src="mg/04-지진.js?v=0.11.2"></script>
+<script src="mg/05-잠가용.js?v=0.11.2"></script>
+<script src="mg/06-밖으로.js?v=0.11.2"></script>
+<script src="mg/07-도움요청.js?v=0.11.2"></script>
+<script src="mg/08-가슴압박.js?v=0.11.2"></script>
+<script src="mg/09-자동심장충격기.js?v=0.11.2"></script>
+<script src="mg/10-빙판길.js?v=0.11.2"></script>
+<script src="mg/11-난방기.js?v=0.11.2"></script>
+<script src="mg/12-블랙아이스.js?v=0.11.2"></script>
+<script src="mg/13-눈치우기.js?v=0.11.2"></script>
+<script src="mg/14-횡단보도.js?v=0.11.2"></script>
+<script src="mg/15-완강기.js?v=0.11.2"></script>
+<script src="mg/16-목막힘.js?v=0.11.2"></script>
+<script src="mg/17-인파밀집.js?v=0.11.2"></script>
+<script src="mg/18-승강기.js?v=0.11.2"></script>
+<script src="js/흐름.js?v=0.11.2"></script>
 </body>
 </html>

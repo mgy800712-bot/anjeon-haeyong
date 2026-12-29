@@ -5,7 +5,7 @@
   'use strict';
   const G = window.게임;
   const W = 1000, H = 1414;
-  const 분야들 = ['화재', '지진', '응급처치', '겨울'];
+  const 분야들 = ['화재', '지진', '응급처치', '겨울', '교통', '생활'];
   const 글꼴 = (굵기, 크기) => `${굵기} ${크기}px system-ui, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif`;
 
   function 줄바꿈(g, 글, 폭) {   // 낱말(띄어쓰기) 단위로 폭에 맞춰 나눈다
@@ -43,18 +43,18 @@
     g.fillStyle = '#fff'; G.둥근네모(g, 150, 640, W - 300, 150, 28); g.fill();
     g.fillStyle = '#A9482F'; g.font = 글꼴(900, 72); g.fillText(정보.점수 + '점', W / 2, 700);
     g.fillStyle = '#5E4A3C'; g.font = 글꼴(700, 30); g.fillText(`성공 ${정보.성공} / ${정보.판수}`, W / 2, 760);
-    // 연습한 분야: 넷 다 보여 주고, 한 것은 진하게 + O
+    // 연습한 분야: 다 보여 주고, 한 것은 진하게 + O
     g.font = 글꼴(800, 32); g.fillStyle = '#33241A'; g.fillText('연습한 분야', W / 2, 860);
     분야들.forEach((분야, i) => {
-      const x = 180 + i * 213, y = 940, 함 = 정보.분야.includes(분야);
-      g.fillStyle = 함 ? '#F7E3D6' : '#F2ECE3'; G.둥근네모(g, x - 90, y - 40, 180, 80, 40); g.fill();
+      const x = W / 2 + (i - (분야들.length - 1) / 2) * 140, y = 940, 함 = 정보.분야.includes(분야);
+      g.fillStyle = 함 ? '#F7E3D6' : '#F2ECE3'; G.둥근네모(g, x - 66, y - 38, 132, 76, 38); g.fill();
       g.strokeStyle = 함 ? '#A9482F' : '#D9CFC3'; g.lineWidth = 4; g.stroke();
-      g.fillStyle = 함 ? '#33241A' : '#B3A595'; g.font = 글꼴(800, 28); g.fillText(분야, x + (함 ? 16 : 0), y + 2);
-      if (함) { g.strokeStyle = '#2E7D5B'; g.lineWidth = 5; g.beginPath(); g.arc(x - 62, y, 12, 0, 7); g.stroke(); }
+      g.fillStyle = 함 ? '#33241A' : '#B3A595'; g.font = 글꼴(800, 22); g.fillText(분야, x + (함 ? 12 : 0), y + 2);
+      if (함) { g.strokeStyle = '#2E7D5B'; g.lineWidth = 5; g.beginPath(); g.arc(x - 50, y, 8, 0, 7); g.stroke(); }
     });
     // 연습한 행동(명령어)
     g.fillStyle = '#5E4A3C'; g.font = 글꼴(700, 30);
-    줄바꿈(g, 정보.명령어.join(' · '), W - 260).slice(0, 3).forEach((줄, i) => g.fillText(줄, W / 2, 1040 + i * 44));
+    줄바꿈(g, 정보.명령어.join(' · '), W - 260).slice(0, 4).forEach((줄, i) => g.fillText(줄, W / 2, 1028 + i * 43));
     // 날짜 · 발급 기관(설정에 있을 때만) · 도장
     const d = 정보.날짜 || new Date();
     g.fillStyle = '#33241A'; g.font = 글꼴(700, 34); g.fillText(`${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`, W / 2, 1210);
