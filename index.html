@@ -16,7 +16,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="아파트 단지 앞에 함께 있는 가족 그림">
-<link rel="stylesheet" href="공통/색.css?v=0.8.2">
+<link rel="stylesheet" href="공통/색.css?v=0.8.3">
 <style>
 * { box-sizing: border-box; }
 html { font-size: 112.5%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* 18px, 대피계획과 같음 */
@@ -45,6 +45,7 @@ h2 { font-size: 1.4rem; color: var(--accent); }
   background: var(--accent); color: #fff; font-size: 1.15rem; font-weight: 800;
 }
 footer { text-align: center; color: var(--ink-soft); font-size: 1rem; }
+@media (min-width: 60rem) and (orientation: portrait) { html { font-size: 187.5%; } }   /* 전시관의 큰 세로 화면(폭 1080 안팎): 멀리서도 읽히게 */
 @media (min-width: 40rem) {
   body { justify-content: center; gap: 1.5rem; }
   h1 { font-size: 2rem; }
@@ -58,14 +59,14 @@ footer { text-align: center; color: var(--ink-soft); font-size: 1rem; }
 <main>
   <a class="card game" href="게임/index.html">
     <span class="pic"></span>
-    <div class="text"><h2>안전해용!</h2><p>안전 행동 13가지를 익혀요</p><span class="go">게임하기</span></div>
+    <div class="text"><h2>안전해용!</h2><p>안전 행동 18가지를 익혀요</p><span class="go">게임하기</span></div>
   </a>
   <a class="card plan" href="대피계획/index.html">
     <span class="pic"></span>
     <div class="text"><h2>우리 집 대피계획</h2><p>우리 가족 대피계획서를 만들어요</p><span class="go">계획서 만들기</span></div>
   </a>
 </main>
-<footer>개인정보를 모으지 않아요<br>그림: AI(Gemini)로 제작</footer>
+<footer>개인정보를 모으지 않아요<br>그림·음악: AI(Gemini)로 제작</footer>
 <script>/* ?행사(행사 부스) · ?점검 을 붙여 열면 고른 도구에도 그대로 이어 준다 */
 document.querySelectorAll('a.card').forEach(function (a) { a.href += location.search; });</script>
 </body>

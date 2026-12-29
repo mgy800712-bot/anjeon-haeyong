@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>안전해용! 수업 안내</title>
+<!-- 안전교육 강사용 A4 한 장. tools/게임배포.py 가 배포/수업 안내.pdf 로 만든다(QR은 tools/배포.py 가 만든 것)
+     행동요령은 게임의 '이렇게 해요'(tools/게임근거.js 로 대조한 것)에 있는 말만 쓴다. 시 채택 전이라 시 이름을 넣지 않는다 -->
+<style>
+@page { size: A4 portrait; margin: 9mm 12mm; }
+* { box-sizing: border-box; }
+body { margin: 0; color: #222; font: 10pt/1.4 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+h1 { font-size: 19pt; line-height: 1.2; margin: 0 0 1.5mm; }
+h2 { font-size: 12pt; margin: 3.6mm 0 1.4mm; color: #1B6E3E; }
+h2 small { font-weight: 400; font-size: 9pt; }
+p { margin: 0; }
+small { color: #555; }
+.top { display: flex; gap: 6mm; align-items: center; border-bottom: 2px solid #1B6E3E; padding-bottom: 2.5mm; }
+.top > div:first-child { flex: 1; }
+.qr { text-align: center; font-size: 8.5pt; line-height: 1.25; }
+.qr img { display: block; width: 24mm; height: 24mm; margin: 0 auto; }
+.note { margin-top: 2.5mm; padding: 1.6mm 3mm; border: 1.5px solid #B4301C; border-radius: 2mm; background: #FDF1EC; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border: 1px solid #A9A9A9; padding: 1mm 2mm; vertical-align: middle; text-align: left; }
+thead th { background: #1B6E3E; color: #fff; }
+tbody th { background: #E9F3EC; white-space: nowrap; }
+.n { text-align: center; white-space: nowrap; }
+.sum td, .sum th { background: #E9F3EC; font-weight: 700; }
+.topic { table-layout: fixed; font-size: 9.5pt; }
+.g { white-space: nowrap; }
+.topic th img { height: 8.5mm; max-width: 9mm; vertical-align: middle; margin-right: 1.5mm; object-fit: contain; }
+.a { color: #1B6E3E; font-weight: 700; }
+ul { margin: 0; padding-left: 4.5mm; }
+ul.box { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .6mm 5mm; }
+ul.box li { padding-left: 5mm; text-indent: -5mm; }
+ul.box li::before { content: "☐"; display: inline-block; width: 5mm; text-indent: 0; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <h1>안전해용! 수업 안내</h1>
+    <p><b>안전교육 강사님께</b> · 게임으로 먼저 해 보고, 몸으로 따라 하고, 다시 해 보는 수업이에요.<br>
+    설치와 가입이 없고, 개인정보를 모으지 않아요.</p>
+  </div>
+  <div class="qr"><img src="../배포/포스터 QR.svg" alt="첫 화면 QR">폰으로 찍으면 열려요</div>
+</div>
+<p class="note"><b>먼저 알려 드려요.</b> 게임의 안전 문구는 공식 자료와 대조했지만 <b>전문가 검수는 아직이에요.</b> 검수 뒤에 써 주세요.</p>
+
+<h2>수업 전에</h2>
+<ul class="box">
+  <li>큰 화면 1대나 2~3명에 폰 1대(세로)를 준비해요.</li>
+  <li>오늘 배울 주제를 1~2개 골라 먼저 해 봐요.</li>
+  <li>어린아이·어르신은 설정에서 「천천히 모드」를 켜요.</li>
+  <li>인터넷이 약하면 교육용 압축 파일을 풀어서 열어요.</li>
+</ul>
+
+<h2>수업 순서 <small>(시간은 예시예요. 주제 하나를 읽으며 해 보는 데 1~4분쯤 걸려요)</small></h2>
+<table>
+  <thead><tr><th>순서</th><th class="n">45분</th><th class="n">60분</th><th class="n">80분</th><th>하는 일</th></tr></thead>
+  <tbody>
+    <tr><th>1. 물어보기</th><td class="n">5</td><td class="n">5</td><td class="n">5</td><td>아래 「물어볼 말」을 던져요. 답은 아직 말해 주지 않아요.</td></tr>
+    <tr><th>2. 게임으로 해 보기</th><td class="n">10</td><td class="n">10</td><td class="n">15</td><td>「주제별 배우기」에서 주제를 골라요. 틀리면 바로 「다시 해 보기」!</td></tr>
+    <tr><th>3. 이야기하기</th><td class="n">5</td><td class="n">10</td><td class="n">10</td><td>결과 화면의 「이렇게 해요」를 함께 읽고, 처음 물어본 말에 답해요.</td></tr>
+    <tr><th>4. 몸으로 해 보기</th><td class="n">15</td><td class="n">20</td><td class="n">30</td><td>자리에서 일어나 직접 해 봐요. <b>가장 중요한 시간이에요.</b></td></tr>
+    <tr><th>5. 게임 다시 하기</th><td class="n">5</td><td class="n">10</td><td class="n">15</td><td>같은 주제를 다시 해요. 시간이 남으면 「도전」(끝까지 하면 인증서)</td></tr>
+    <tr><th>6. 집에서 할 일</th><td class="n">5</td><td class="n">5</td><td class="n">5</td><td>가족과 「우리 집 대피계획」을 만들어 냉장고에 붙이기로 약속해요.</td></tr>
+  </tbody>
+</table>
+
+<h2>주제별로 물어볼 말과 몸으로 해 볼 것 <small>(<span class="a">초록 글씨</span>가 답이에요)</small></h2>
+<table class="topic">
+  <thead><tr><th style="width:27mm">주제</th><th style="width:35mm">게임</th><th style="width:56mm">물어볼 말</th><th>몸으로 해 보기</th></tr></thead>
+  <tbody>
+    <tr><th><img src="../게임/img/소화기-몸통.webp" alt="">화재</th><td class="g">꺼용! · 낮춰용!<br>살펴용! · 내려가용!</td>
+      <td>우리 집은 괜찮은데 복도에 연기가 가득해요. 나갈까요?<br><span class="a">문 닫고, 문틈 막고, 119에 알려요.</span></td>
+      <td>코와 입을 막고 몸을 낮춰 걸어요. 연습용 소화기로 안전핀을 뽑고 쓸듯이 뿌려요.</td></tr>
+    <tr><th><img src="../게임/img/식탁.webp" alt="">지진</th><td class="g">들어가용! · 잠가용!<br>피해용!</td>
+      <td>흔들릴 때 밖으로 뛰어나갈까요?<br><span class="a">탁자 밑에서 탁자 다리를 잡아요.</span></td>
+      <td>탁자 밑에 들어가 다리를 잡아요. 멈추면 머리를 보호하고 넓은 곳으로 가요.</td></tr>
+    <tr><th><img src="../게임/img/자동심장충격기.webp" alt="">응급처치</th><td class="g">불러용! · 눌러용!<br>붙여용! · 두드려용!</td>
+      <td>“누가 신고 좀!” 하고 외칠까요?<br><span class="a">한 사람을 콕 집어 부탁해요.</span></td>
+      <td>“빨간 모자 쓰신 분!” 하고 콕 집어 봐요. 연습용 인형의 가슴 한가운데를 1분에 100~120번 눌러요.</td></tr>
+    <tr><th><img src="../게임/img/눈삽.webp" alt="">겨울</th><td class="g">종종걸어용! · 찾아용!<br>줄여용! · 치워용!</td>
+      <td>빙판길에서 손은 어디에 둘까요?<br><span class="a">주머니에서 빼요.</span></td>
+      <td>손을 빼고 보폭을 줄여 종종걸음으로 걸어요. 교실에서 문어발 멀티탭을 찾아봐요.</td></tr>
+    <tr><th><img src="../게임/img/나-킥보드.webp" alt="">교통</th><td class="g">멈춰용!</td>
+      <td>초록불이면 바로 건널까요?<br><span class="a">멈추고, 살피고, 3초 확인해요.</span></td>
+      <td>바닥에 횡단보도를 만들어요. 멈추고, 살피고, 3초 뒤 손을 들고 건너요.</td></tr>
+    <tr><th><img src="../게임/img/나-가슴손.webp" alt="">생활</th><td class="g">지켜용! · 기다려용!</td>
+      <td>사람들에게 떠밀릴 때 버틸까요?<br><span class="a">버티지 말고 밀리는 쪽으로 가요.</span></td>
+      <td>두 손을 가슴 앞에 모아 봐요. <b>서로 밀지 않아요.</b> 승강기에서 비상 버튼을 눈으로 찾아봐요.</td></tr>
+  </tbody>
+</table>
+
+<h2>꼭 지켜 주세요</h2>
+<ul>
+  <li><b>게임은 실습을 대신하지 않아요.</b> 실습 방법은 강사님 기관의 기준을 따라 주세요.</li>
+  <li>가슴압박, 목 막힘, 완강기 실습은 <b>연습용 인형과 장비로, 강사님이 함께할 때만</b> 해요. 사람을 직접 누르지 않아요.</li>
+  <li>무서워하거나 힘들어하는 사람은 보기만 해도 돼요. 점수로 서로 견주지 않아요.</li>
+</ul>
+<p style="margin-top:1.6mm"><b>행사 부스에서는</b> 한 판이 2분인 행사용 주소를 써요. 1분 동안 손대지 않으면 처음 화면으로 돌아가요.<br>
+<small>수업용: https://mgy800712-bot.github.io/anjeon-haeyong/ &nbsp;·&nbsp; 행사용: https://mgy800712-bot.github.io/anjeon-haeyong/게임/?행사<br>
+주제마다 쓴 공식 자료의 이름과 주소는 「게임 검수표」에 있어요.</small></p>
+</body>
+</html>

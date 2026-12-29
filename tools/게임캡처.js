@@ -1,6 +1,6 @@
 /* 게임 화면 사진(웹판 카톡 미리보기·소개용): 폰(390x844, 2배 선명)으로 게임을 열어 실제 화면을 찍는다
    실행:  node tools/게임캡처.js <저장할 폴더> [--교육용] [이름=주소뒤 ...]
-          이름을 안 주면 시작 · 마을 · 미니게임 13종(mg01~mg13, 시작하고 2초 뒤)을 찍는다.  예) mg01=?mg=1  마을=?마을  대피=../대피계획/index.html
+          이름을 안 주면 시작 · 마을 · 미니게임 18종(mg01~mg18, 시작하고 2초 뒤)을 찍는다.  예) mg01=?mg=1  마을=?마을  대피=../대피계획/index.html
           --교육용: 배포/게임교육용(tools/게임배포.py 가 만듦)을 인터넷을 끊고 연다. 스크립트 오류가 하나라도 나면 실패
    엣지(없으면 크롬)를 화면·소리 없이 띄워 게임/index.html 을 file:// 로 연다(화면캡처.js 와 같은 방식). */
 const { spawn } = require('child_process');
@@ -16,7 +16,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const 교육용 = process.argv.includes('--교육용'), 인자 = process.argv.slice(3).filter(a => a !== '--교육용');
 const 찍을것 = 인자.length
   ? 인자.map(a => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)])   // 첫 '=' 에서만 나눔(?mg=1)
-  : [['시작', ''], ['마을', '?마을'], ...Array.from({ length: 13 }, (_, i) => [`mg${String(i + 1).padStart(2, '0')}`, `?mg=${i + 1}`])];
+  : [['시작', ''], ['마을', '?마을'], ...Array.from({ length: 18 }, (_, i) => [`mg${String(i + 1).padStart(2, '0')}`, `?mg=${i + 1}`])];
 
 async function main() {
   if (!EXE) throw new Error('엣지나 크롬을 찾지 못했어요');

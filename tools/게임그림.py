@@ -8,6 +8,7 @@
 """
 import argparse, importlib.util, json, shutil, sys
 from pathlib import Path
+import cv2
 import numpy as np
 from PIL import Image
 
@@ -33,9 +34,22 @@ def 목록():
     print(f'그림 목록: {len(found)}장')
 
 
+def 테색(im):
+    """오려 낸 가장자리에 남은 초록 기운을 던다: 초록이 '가까운 안쪽의 초록 비율'보다 많은 만큼만 줄인다(밝기 무늬와 투명도는 그대로)."""
+    a = np.asarray(im).astype(np.float32)
+    안 = cv2.erode((a[..., 3] > 250).astype(np.uint8), np.ones((9, 9), np.uint8))
+    거리, 표 = cv2.distanceTransformWithLabels(1 - 안, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    큰 = np.maximum(np.maximum(a[..., 0], a[..., 2]), 1)
+    비 = np.zeros(표.max() + 1, np.float32); 비[표[안 > 0]] = (a[..., 1] / 큰)[안 > 0]
+    한 = np.maximum(큰 * cv2.blur(비[표], (9, 9)) * 1.01, (a[..., 0] + a[..., 2]) / 2)   # 빨강·파랑의 가운데보다 낮추면 회색이 보랏빛이 된다
+    칠 = (안 == 0) & (a[..., 3] > 0) & (거리 < 16)
+    a[..., 1] = np.where(칠, np.minimum(a[..., 1], 한), a[..., 1])
+    return Image.fromarray(a.round().astype(np.uint8), 'RGBA')
+
+
 def 저장(a, name, full):
     keyed = None if full else 변환.key_green(a, name)
-    im = keyed[0] if keyed else Image.fromarray(a.round().astype(np.uint8))
+    im = 테색(keyed[0]) if keyed else Image.fromarray(a.round().astype(np.uint8))
     w = SCENE_W if full else SPRITE_W
     if im.width > w:
         im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)

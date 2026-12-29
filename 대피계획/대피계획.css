@@ -3,6 +3,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { font-size: 112.5%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* 18px */
 html.big { font-size: 137.5%; }                                                      /* 글씨 크게: 22px */
+@media screen and (min-width: 60rem) and (orientation: portrait) { html { font-size: 162.5%; } html.big { font-size: 187.5%; } }   /* 전시관의 큰 세로 화면(폭 1080 안팎) */
 body {
   margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
   font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;

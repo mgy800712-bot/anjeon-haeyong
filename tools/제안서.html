@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>시민 제안서: 안전 게임으로 집에서도 되풀이하는 시민안전교육</title>
+<!-- 시에 내는 제안서 두 쪽(차례는 「국민 제안 규정」 제5조: 현황과 문제점 → 개선 방안 → 기대 효과). tools/게임배포.py 가 배포/제안서.pdf 로 만든다
+     그림 4장은 tools/제안서그림/ (게임캡처.js · 화면캡처.js 로 찍은 실제 화면) -->
+<style>
+@page { size: A4 portrait; margin: 12mm 16mm; }
+* { box-sizing: border-box; }
+body { margin: 0; color: #222; font: 10pt/1.45 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; }
+h1 { font-size: 18pt; line-height: 1.25; margin: 0 0 3mm; }
+h2 { font-size: 12.5pt; margin: 4.5mm 0 1.5mm; color: #A9482F; break-after: avoid; }
+p { margin: 0 0 1.6mm; }
+.top { display: flex; gap: 6mm; align-items: flex-start; border-top: 2px solid #A9482F; border-bottom: 1px solid #ccc; padding: 3mm 0 2mm; }
+.top > div { flex: 1; }
+.top figure { margin: 0; text-align: center; font-size: 8.5pt; }
+.top figure img { display: block; width: 24mm; height: 24mm; }
+.line { display: inline-block; min-width: 42mm; border-bottom: 1px solid #888; }
+.key { background: #FBF1EA; border-left: 4px solid #A9482F; padding: 2.5mm 4mm; margin: 3mm 0 0; }
+.key p:last-child { margin: 0; }
+table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+th, td { border: 1px solid #999; padding: 1.2mm 2mm; vertical-align: top; text-align: left; }
+th { background: #F7E3D6; }
+td:first-child, .nw { white-space: nowrap; font-weight: 700; }
+ul, ol { margin: 0 0 1.5mm; padding-left: 5mm; }
+.shots { display: flex; gap: 4mm; justify-content: center; margin: 2.5mm 0 0; }
+.shots figure { margin: 0; text-align: center; font-size: 8.5pt; line-height: 1.3; }
+.shots img { display: block; height: 70mm; border: 1px solid #ccc; border-radius: 2mm; margin: 0 auto 1mm; }
+.page2 { break-before: page; }
+.src { font-size: 8pt; line-height: 1.4; color: #444; border-top: 1px solid #ccc; padding-top: 1.5mm; margin-top: 3mm; }
+</style>
+</head>
+<body>
+<h1>안전 게임으로 집에서도 되풀이하는 시민안전교육</h1>
+<div class="top">
+  <div>
+    <p><b>받는 곳</b> 용인특례시 시민안전교육 담당 부서</p>
+    <p><b>제안자</b> <span class="line">&nbsp;</span> &nbsp; <b>연락처</b> <span class="line">&nbsp;</span></p>
+    <p><b>낸 날</b> <span class="line">&nbsp;</span></p>
+  </div>
+  <figure><img src="../배포/포스터 QR.svg" alt="첫 화면 QR">바로 해 보기</figure>
+</div>
+
+<div class="key">
+  <p><b>제안</b> 시민안전교육을 받은 시민이 집에서 스마트폰으로 안전 행동을 되풀이해 익히도록, 이미 만들어 둔 웹 도구 「안전해용!」과 「우리 집 대피계획」을 시 교육의 보조 교재로 써 주시기 바랍니다.</p>
+  <p><b>부탁드릴 첫 일</b> 안전 문구 검수와, 교육 한두 곳에서의 시범 운영입니다. 제작비와 사용료는 없습니다.</p>
+</div>
+
+<h2>1. 현황과 문제점</h2>
+<table>
+  <tr><th>지금 하는 교육</th><th>참여 방법</th><th>한 번에</th></tr>
+  <tr><td>생애주기별 시민안전교육</td><td>기관·단체가 신청하면 찾아가는 방문 교육</td><td class="nw">45분</td></tr>
+  <tr><td>찾아가는 안전체험교실</td><td>둘째·넷째 금요일, 하루 두 번, 체험 차량</td><td class="nw">20명 이내, 60분</td></tr>
+  <tr><td>꿈이룸 안전체험교실</td><td>어린이집·학교 등 단체가 예약, 하루 두 번</td><td class="nw">약 30명, 80분 이내</td></tr>
+</table>
+<ul style="margin-top:2mm">
+  <li><b>다시 해 볼 방법이 부족합니다.</b> 세 교육 모두 예약제이고 주말과 공휴일에는 쉽니다. 교육이 끝난 뒤 집에서 연습하는 방법은 세 교육의 누리집 안내에 나와 있지 않습니다.</li>
+  <li><b>참여하기 어려운 시민이 있습니다.</b> 평일에 일하거나 단체에 속하지 않으면 시간을 맞추기 어려울 수 있습니다.</li>
+  <li><b>아는 것이 행동으로 이어져야 합니다.</b> 2025년에 일반인이 심폐소생술을 한 경우는 33.8%였습니다. 했을 때 생존율은 15.0%, 하지 않았을 때는 6.1%였습니다.</li>
+</ul>
+
+<h2>2. 개선 방안</h2>
+<p>교육 앞뒤로 쓰는 스마트폰 보조 교재를 더합니다. 설치와 가입 없이 QR로 열립니다.</p>
+<ul>
+  <li><b>안전해용!</b> 화재·지진·응급처치·겨울·교통·생활 안전 행동 18가지를 한 판 3~6초의 짧은 게임으로 익힙니다. 틀리면 무엇이 틀렸는지와 바른 행동을 보여 주고, 바로 다시 해 보게 합니다.</li>
+  <li><b>우리 집 대피계획</b> 질문에 답하면 우리 가족의 대피계획서가 A4 한 장으로 나옵니다.</li>
+</ul>
+<div class="shots">
+  <figure><img src="제안서그림/시작.jpg" alt="안전해용 첫 화면">첫 화면</figure>
+  <figure><img src="제안서그림/하기.jpg" alt="지진 때 탁자 밑으로 들어가는 게임">몸이 할 일을 손으로 해 보기</figure>
+  <figure><img src="제안서그림/아차.jpg" alt="틀렸을 때 바른 행동을 알려 주는 화면">틀리면 바로 알려 주기</figure>
+  <figure><img src="제안서그림/계획서.jpg" alt="가족 대피계획서">가족 대피계획서</figure>
+</div>
+
+<div class="page2"></div>
+<h2 style="margin-top:0">3. 진행 방법 (예시)</h2>
+<table>
+  <tr><th>단계</th><th>할 일</th><th>시에 부탁드리는 것</th></tr>
+  <tr><td>① 검수</td><td>안전 문구를 전문가가 확인하고, 제안자가 의견대로 고칩니다.</td><td>담당 부서와 용인소방서의 검수</td></tr>
+  <tr><td>② 시범</td><td>교육 한두 곳에서 4주 동안 써 봅니다. 교육 앞뒤에 같은 질문 5개를 묻고 손든 사람 수만 셉니다.</td><td>시범 장소, 강사 의견</td></tr>
+  <tr><td>③ 넓히기</td><td>결과가 좋으면 교육 안내문의 QR, 시 누리집, 행사 체험 부스로 넓힙니다.</td><td>누리집에 연결하기</td></tr>
+</table>
+
+<h2>4. 기대 효과와 심사 항목</h2>
+<table>
+  <tr><td>실시 가능성</td><td>이미 만들어져 있어 바로 해 볼 수 있습니다. 45·60·80분 수업 순서를 적은 강사용 안내 한 장도 있습니다.</td></tr>
+  <tr><td>창의성</td><td>읽는 교재가 아니라 직접 해 보고, 틀린 바로 그 자리에서 다시 해 보는 교재입니다.</td></tr>
+  <tr><td>효율성·효과성</td><td>제작비와 사용료가 없습니다. 효과는 아직 재 보지 않았으므로 시범에서 교육 앞뒤 정답 수로 확인합니다.</td></tr>
+  <tr><td>적용 범위</td><td>어린이부터 어르신까지 씁니다. 천천히 모드와 큰 글씨가 있고, 행사 부스용 화면도 있습니다.</td></tr>
+  <tr><td>계속성</td><td>서버 프로그램과 회원 정보가 없어 관리할 것이 적습니다. 행동요령이 바뀌면 문구만 고치면 됩니다.</td></tr>
+</table>
+<p style="margin-top:2mm">「국민 안전교육 진흥 기본법」 제14조는 지방자치단체가 안전교육 프로그램을 연구·개발·보급하도록 정합니다. 이 제안은 지금 하는 교육을 바꾸거나 대신하지 않고, <b>교육이 끝난 뒤의 되풀이 연습</b>을 채웁니다. 수익사업이 아닙니다.</p>
+
+<h2>5. 미리 알려 드리는 점</h2>
+<ul>
+  <li><b>전문가 검수는 아직 받지 않았습니다.</b> 문구는 소방청·행정안전부·질병관리청 등의 공식 자료와 대조했고, 검수표에 원문과 주소를 적었습니다.</li>
+  <li><b>게임은 실습을 대신하지 않습니다.</b> 가슴압박, 목 막힘, 완강기는 강사와 함께 장비로 실습해야 합니다.</li>
+  <li>화면을 보고 하는 게임이라 시각장애가 있는 시민은 쓰기 어렵습니다. 강사의 설명이 함께 필요합니다.</li>
+  <li>채택 전이므로 화면과 인증서에 시 이름을 넣지 않았습니다.</li>
+</ul>
+
+<h2>6. 이용 권리와 개인정보</h2>
+<table>
+  <tr><td>이용 허락</td><td>채택되면 용인특례시가 시민안전교육에 <b>무료로 쓰고, 나누고, 고쳐 쓰는 것</b>을 허락합니다. 돈을 받고 파는 것은 뺍니다. 행동요령을 고칠 때는 출처와 검수를 다시 확인해 주시기 바랍니다.</td></tr>
+  <tr><td>프로그램</td><td>제안자가 AI 도구(Claude)를 써서 만들었습니다. 바깥에서 가져온 코드와 글꼴은 없습니다.</td></tr>
+  <tr><td>그림·음악</td><td>AI(Gemini)로 만들었습니다. Google 서비스 약관은 만든 콘텐츠의 소유권을 주장하지 않는다고 정합니다. AI 그림과 음악이 저작권 보호를 받는지는 시의 검토가 필요합니다.</td></tr>
+  <tr><td>쓰지 않은 것</td><td>시 상징물과 캐릭터, 실제 상호와 상표, 실제 인물</td></tr>
+  <tr><td>개인정보</td><td>모으거나 보내지 않습니다. 설정과 최고 점수, 행사 부스의 별명 순위만 그 기기에 남습니다.</td></tr>
+</table>
+
+<p style="margin-top:3mm"><b>붙임</b> 검수 요청서 · 게임 검수표 · 대피계획 검수표 · 수업 안내 (모두 PDF)<br><b>해 보기</b> https://mgy800712-bot.github.io/anjeon-haeyong/</p>
+<p class="src"><b>근거</b> 용인특례시 누리집 안전체험교육 신청 안내 세 쪽(2026. 12. 29. 확인) · 질병관리청 「2025년 급성심장정지조사 통계」 발표(2026. 12. 3.) · 「국민 안전교육 진흥 기본법」 제14조 제1항 · 심사 항목은 「국민 제안 규정」 제8조 제1항 · Google 서비스 약관(2026. 7. 30. 발효)</p>
+</body>
+</html>

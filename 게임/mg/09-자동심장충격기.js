@@ -104,7 +104,7 @@
       s.패드.forEach((d, i) => 패드(g, d.x, d.y, i, d.붙음 >= 0));
       s.패드.forEach(d => { if (d.붙음 >= 0) G.표시(g, d.x + 패드크기()[0] * 0.55, d.y - 패드크기()[1] * 0.55, true, 11); });
       const 붙인 = s.패드.filter(d => d.붙음 >= 0).length;
-      G.글씨(g, s.분석 ? '분석 중이에요 · 손을 떼용' : s.밖 ? '몸 위에 놓아용' : 붙인 ? '하나 더! 남은 패드를 끌어 붙여용' : '패드를 끌어 몸에 붙여용', W / 2, H * 0.84, 20);
+      G.글씨(g, s.분석 ? '분석 중이에요 · 손을 떼용' : s.밖 ? '몸 위에 놓아용' : 붙인 ? '하나 더 끌어 붙여용' : '패드를 끌어 붙여용', s.분석 ? W / 2 : W * (s.패드[0].붙음 < 0 ? 0.64 : 0.36), H * 0.84, 20);
       if (G.선보기) { g.setLineDash([6, 4]); g.strokeStyle = '#2E7D5B'; g.lineWidth = 2; for (const [x, y] of 목표()) { g.beginPath(); g.arc(x, y, 반(), 0, 7); g.stroke(); } g.strokeStyle = '#A9482F'; g.strokeRect(W * 0.17, H * 0.33, W * 0.66, H * 0.5); g.setLineDash([]); }
     }
   };

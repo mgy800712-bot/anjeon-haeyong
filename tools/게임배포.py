@@ -7,6 +7,8 @@
 #      배포/웹판 은 tools/배포.py 가 만드는 대피계획 웹판이다(같은 GitHub Pages 주소). 그 안에 게임만 더하므로 배포.py 를 먼저 돌린다.
 #   3) 검수표 PDF — tools/게임검수표.html → 배포/게임 검수표 v….pdf (A4 가로, 안전정책과·용인소방서에 보낼 것)
 #      검수 요청서 PDF — tools/검수요청서.html → 배포/검수 요청서.pdf (검수표 두 개와 함께 보내는 A4 한 장)
+#      수업 안내 PDF — tools/수업안내.html → 배포/수업 안내.pdf (안전교육 강사에게 주는 A4 한 장)
+#      제안서 PDF — tools/제안서.html → 배포/제안서.pdf (시에 내는 제안서 A4 두 쪽, 이용 권리 안내 포함)
 #   py -3 tools/게임배포.py --올리기  → 위를 만든 뒤 배포/웹판(대피계획+게임)을 gh-pages 에 올린다(=웹판 갱신, 공개됨).
 import html
 import re
@@ -27,8 +29,8 @@ import 배포 as D   # 대피계획 배포본: 파일 목록·교육용 고침·
 ROOT, OUT = D.ROOT, D.OUT
 VERSION = re.search(r"버전: '([^']+)'", (ROOT / '게임/js/틀.js').read_text(encoding='utf-8')).group(1)
 EDU_NAME = f'안전해용 게임 (교육용) v{VERSION}'
-GAME = sorted(p.relative_to(ROOT).as_posix() for d in ('게임/js', '게임/mg', '게임/img') for p in (ROOT / d).glob('*')
-              if p.suffix in ('.js', '.webp', '.png')) + ['게임/index.html']
+GAME = sorted(p.relative_to(ROOT).as_posix() for d in ('게임/js', '게임/mg', '게임/img', '게임/audio') for p in (ROOT / d).glob('*')
+              if p.suffix in ('.js', '.webp', '.png')) + ['게임/index.html', '게임/탈출.html', '게임/길터줘.html']
 FILES = GAME + [f for f in D.FILES if f not in GAME]   # 게임 + 공통 + 대피계획
 OG_SHOTS = ['mg01', '마을', 'mg07']   # 미리보기 그림에 넣을 화면(소화기 · 안전 마을 · 도움 요청)
 
@@ -41,9 +43,11 @@ GUIDE = f'''안전해용! 안전 미니게임 — 교육용 v{VERSION}
 
 ■ 쓰는 법
 - 도전: 몇 초짜리 짧은 미니게임이 이어 나와요. 하트 3개.
-- 주제별 배우기: 안전 마을에서 건물(아파트·학교·호수공원·겨울 도로)을 누르면 그 주제를 차례로 배워요.
+- 탈출해용!: 불이 번지는 건물에서 5층부터 1층까지 내려가는 긴 도전 게임이에요. 건물이 날마다 바뀌고 배경음악이 나와요.
+- 길 터줘용!: 소방차가 지나갈 길을 막은 차를 차례로 빼는 퍼즐이에요. 단계가 오를수록 차가 많아져요.
+- 주제별 배우기: 안전 마을에서 건물(아파트·학교·호수공원·겨울 도로·네거리)을 누르면 그 주제를 차례로 배워요.
 - 어르신·저학년은 설정에서 「천천히 모드」를 켜세요. 가슴압박 박자(1분에 100~120번)는 어떤 모드에서도 같아요.
-- 시연·검수: 제목을 세 번 누르거나 키보드 A → 미니게임 목록에서 바로 실행.
+- 시연·검수: 제목을 세 번 누르거나 키보드 A → 미니게임 목록에서 바로 실행(행사 모드에서는 안 열림).
 
 ■ 행사 부스에서
 「행사 부스용 열기 (한 판 2분).html」로 여세요.
@@ -144,6 +148,10 @@ def main():
     if r.returncode:
         raise SystemExit('게임 점검 실패 — 배포본을 만들지 않았어요:\n' + r.stdout[-2000:] + r.stderr[-1000:])
     print(r.stdout.strip().splitlines()[0])
+    for 이름, 점검 in (('탈출해용', '탈출점검.js'), ('길 터줘용', '길터줘점검.js')):
+        r = subprocess.run(['node', str(ROOT / 'tools' / 점검), '60'], capture_output=True, text=True, encoding='utf-8')
+        if r.returncode:
+            raise SystemExit(이름 + ' 점검 실패 — 배포본을 만들지 않았어요:\n' + r.stdout[-2000:] + r.stderr[-1000:])
     OUT.mkdir(exist_ok=True)
 
     # 1) 교육용
@@ -165,8 +173,8 @@ def main():
     with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         for p in files:
             zf.write(p, f'{EDU_NAME}/{p.relative_to(edu).as_posix()}')
-    with tempfile.TemporaryDirectory() as shots:   # 인터넷을 끊고 열어 봄: 시작 · 미니게임 · 대피계획 단추가 가는 곳
-        r = subprocess.run(['node', str(ROOT / 'tools/게임캡처.js'), shots, '--교육용', '시작=', 'mg08=?mg=8', '마을=?마을', '대피=../대피계획/index.html'],
+    with tempfile.TemporaryDirectory() as shots:   # 인터넷을 끊고 열어 봄: 시작 · 미니게임 · 탈출해용 · 길 터줘용 · 대피계획 단추가 가는 곳
+        r = subprocess.run(['node', str(ROOT / 'tools/게임캡처.js'), shots, '--교육용', '시작=', 'mg08=?mg=8', '마을=?마을', '탈출=탈출.html', '길터줘=길터줘.html', '대피=../대피계획/index.html'],
                            capture_output=True, text=True, encoding='utf-8')
         if r.returncode:
             raise SystemExit('교육용을 인터넷 없이 열다가 오류:\n' + r.stdout + r.stderr)
@@ -191,7 +199,11 @@ def main():
     for old in OUT.glob('게임 검수표 v*.pdf'):
         old.unlink()
     print('검수표:', review_pdf('tools/게임검수표.html', f'게임 검수표 v{VERSION}.pdf'))
-    print('검수 요청서:', review_pdf('tools/검수요청서.html', '검수 요청서.pdf'))
+    for 원본, 이름, 쪽 in (('검수요청서', '검수 요청서', 1), ('수업안내', '수업 안내', 1), ('제안서', '제안서', 2)):
+        결과 = review_pdf(f'tools/{원본}.html', f'{이름}.pdf')
+        print(f'{이름}:', 결과)
+        if f'({쪽}쪽' not in str(결과):
+            sys.exit(f'{이름}은(는) A4 {쪽}쪽이어야 해요. tools/{원본}.html 의 글을 줄이세요.')
 
     if '--올리기' in sys.argv[1:]:
         print('웹판 올리기:', D.publish(web))

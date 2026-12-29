@@ -1,3 +1,4 @@
 *.bak
 Thumbs.db
 배포/
+__pycache__/

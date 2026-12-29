@@ -25,12 +25,15 @@ const 모으기 = 이름 => (모음 = 모은글.get(이름) || 모은글.set(이
 /* 0. 인증서 · 저장 규칙 */
 {
   const cv = { getContext: () => 캔버스 };
+  캔버스.measureText = t => ({ width: [...String(t)].reduce((w, c) => w + (c > '\u1100' ? 30 : 11), 0) });   // 30px 글씨 어림: 명령어가 줄 수를 넘어 잘리는지 보려고
   for (const 이름 of ['', '아주아주아주아주긴이름입니다']) {
     모으기('인증서');
     try { G.인증서({ 이름, 점수: 1234, 성공: 7, 판수: 9, 분야: ['화재'], 명령어: G.목록.map(m => G.문구(m).명령어), 기관: '' }, cv); ok(cv.width === 1000 && cv.height === 1414, '인증서는 1000x1414(A4 세로)'); }
     catch (e) { ok(false, '인증서 그리기 오류: ' + e.message); }
   }
-  ok(G.인증서.분야들.every(f => G.목록.some(m => m.분야 === f)) && G.목록.every(m => G.인증서.분야들.includes(m.분야)), '인증서 분야 넷이 게임 분야와 같아야 함');
+  { const 글 = [...모은글.get('인증서')].join(' '); for (const m of G.목록) ok(글.includes(G.문구(m).명령어), '인증서에서 명령어가 잘림: ' + G.문구(m).명령어); }
+  캔버스.measureText = () => ({ width: 10 });
+  ok(G.인증서.분야들.every(f => G.목록.some(m => m.분야 === f)) && G.목록.every(m => G.인증서.분야들.includes(m.분야)), '인증서 분야가 게임 분야와 같아야 함');
   // localStorage 에는 설정과 최고 점수만 — 이름 같은 입력값을 저장하는 줄이 생기면 여기서 걸린다
   const 흐름 = fs.readFileSync(path.join(ROOT, '게임/js/흐름.js'), 'utf8');
   const 키들 = [...흐름.matchAll(/저장\.쓰기\('([^']+)'/g)].map(m => m[1]);
@@ -58,11 +61,14 @@ for (const [이름, i] of [['지진', 0], ['잠가용', 1], ['밖으로', 3]]) {
   const m = G.목록.find(x => x.이름 === 이름);
   ok(m && G.문구(m).이렇게[0] === 지진줄[i], `${이름} 이렇게 해요가 공통/행동요령.js 지진 줄[${i}]과 다름`);
 }
-ok(번호들.join() === '1,2,3,4,5,6,7,8,9,10,11,12,13', '미니게임은 1~13번이 다 있어야 함: ' + 번호들);
+ok(번호들.join() === Array.from({ length: 18 }, (_, i) => i + 1).join(), '미니게임은 1~18번이 다 있어야 함: ' + 번호들);
 G.마을.주제.forEach((z, i) => {
   const 들 = G.마을.게임들(i);
   ok(들.length === z.번호.length && 들.every(m => m.분야 === z.분야), `마을 ${z.곳}: 게임 분야가 '${z.분야}'와 다름`);
 });
+
+ok(/92cqw \/ var\(--배, 1\)/.test(fs.readFileSync(path.join(__dirname, '../게임/index.html'), 'utf8')), '넓은 화면에서 긴 명령어(종종걸어용!)가 잘리지 않게 글자 폭 한도를 --배 로 나눠야 함');
+{ const 말 = G.목록.map(m => G.문구(m).명령어); ok(new Set(말).size === 말.length, '명령어가 겹침: ' + 말); }
 
 /* 2. 쿼터뷰 투영 ↔ 바닥 되돌리기 */
 for (const [W, H] of [[360, 640], [390, 844], [576, 1024]]) {
@@ -78,7 +84,7 @@ for (const [W, H] of [[360, 640], [390, 844], [576, 1024]]) {
 const 압 = G.목록.find(m => m.이름 === '가슴압박');
 const 두드림 = (첫, 간격, 끝) => { const a = []; for (let t = 첫; t <= 끝; t += 간격) a.push(+t.toFixed(3)); return a; };
 const 템 = G.템포, 가장짧음 = 템.도전 * 템.가장빠름;
-{ // 도전 순서: 13종이 꼭 한 번씩, 같은 주제가 잇달아 나오지 않음(끝 → 처음 포함)
+{ // 도전 순서: 모든 게임이 꼭 한 번씩, 같은 주제가 잇달아 나오지 않음(끝 → 처음 포함)
   const 표 = G.차례표, 분야 = 표.map(n => (G.목록.find(m => m.번호 === n) || {}).분야);
   ok([...표].sort((a, b) => a - b).join() === G.목록.map(m => m.번호).join(), 'G.차례표에 모든 게임이 꼭 한 번씩 있어야 함');
   분야.forEach((b, i) => ok(b !== 분야[(i + 1) % 분야.length], `G.차례표 ${i + 1}번째와 다음이 같은 주제(${b})`));
@@ -219,8 +225,41 @@ Object.assign(봇, {
       m.뗌(s, {}, 판); 톡(m, s, 판, a.경사로);
     },
     시간: (m, s, 판) => 톡(m, s, 판, m.자리(s).경사로)
+  },
+  횡단보도: {   // 킥보드에서 내림 → 양쪽 살핌 → 셋까지 세면 건너기
+    성공: (m, s, 판) => { const a = m.자리(s); if (s.단계 === '내림') return 톡(m, s, 판, a.내림); if (!s.봄[0]) return 톡(m, s, 판, a.왼); if (!s.봄[1]) return 톡(m, s, 판, a.오른); if (s.셈 >= 3 && !s.건넘) 톡(m, s, 판, a.건너기); },
+    킥보드: (m, s, 판) => 톡(m, s, 판, m.자리(s).탐),
+    '급함@안살핌': (m, s, 판) => { const a = m.자리(s); 톡(m, s, 판, s.단계 === '내림' ? a.내림 : a.건너기); },
+    '급함@안멈춤': (m, s, 판) => { const a = m.자리(s); if (s.단계 === '내림') return 톡(m, s, 판, a.내림); 톡(m, s, 판, !s.봄[0] ? a.왼 : !s.봄[1] ? a.오른 : a.건너기); },
+    시간: (m, s, 판) => { if (s.단계 === '내림') 톡(m, s, 판, m.자리(s).내림); }
+  },
+  완강기: {
+    성공: (m, s, 판, t) => { const a = m.자리(s); if (t < 0.2) return 톡(m, s, 판, a.물건[2]); 톡(m, s, 판, s.단계 < 3 ? a.물건[s.단계] : a.맞음); },   // 순서가 틀려도 벌하지 않음
+    팔: (m, s, 판) => { const a = m.자리(s); 톡(m, s, 판, s.단계 < 3 ? a.물건[s.단계] : a.틀림); },
+    시간: (m, s, 판) => 톡(m, s, 판, m.자리(s).물건[1])
+  },
+  목막힘: {
+    성공: (m, s, 판, t) => { const a = m.자리(s); if (t < 0.2) return 톡(m, s, 판, [G.W / 2, G.H * 0.1]); if (t - (s.봇때 || 0) > 0.15) { s.봇때 = t; 톡(m, s, 판, s.단계 === '등' ? a.등 : a.맞음); } },
+    자리: (m, s, 판) => { const a = m.자리(s); 톡(m, s, 판, s.단계 === '등' ? a.등 : a.틀림); },
+    '자리@아래': (m, s, 판) => { const a = m.자리(s); 톡(m, s, 판, s.단계 === '등' ? a.등 : a.틀림2); },
+    시간: (m, s, 판) => { if (s.단계 === '등') 톡(m, s, 판, m.자리(s).등); }
+  },
+  인파밀집: {   // 꾹(손을 뗐다 다시 눌러도 이어서 참) → 밀리는 쪽 → 그냥 두기
+    성공: (m, s, 판, t) => { const a = m.자리(s); if (t > 0.5 && t < 0.7) return m.뗌(s); if (s.단계 === '가슴') { if (!s.꾹) m.누름(s, 점(a.가슴), 판); return; } 톡(m, s, 판, s.단계 === '밀림' ? a.맞는쪽 : a.두기); },
+    '성공@톡톡': (m, s, 판, t) => { const a = m.자리(s); if (s.단계 !== '가슴') return 톡(m, s, 판, s.단계 === '밀림' ? a.맞는쪽 : a.두기); if (t - (s.봇때 || 0) > 0.3) { s.봇때 = t; 톡(m, s, 판, a.가슴); } },
+    버팀: (m, s, 판) => { const a = m.자리(s); if (s.단계 === '가슴') { if (!s.꾹) m.누름(s, 점(a.가슴), 판); return; } 톡(m, s, 판, a.반대쪽); },
+    줍기: (m, s, 판) => { const a = m.자리(s); if (s.단계 === '가슴') { if (!s.꾹) m.누름(s, 점(a.가슴), 판); return; } 톡(m, s, 판, s.단계 === '밀림' ? a.맞는쪽 : a.줍기); },
+    시간: (m, s, 판) => { if (s.단계 === '가슴' && !s.꾹) m.누름(s, 점(m.자리(s).가슴), 판); }
+  },
+  승강기: {
+    성공: (m, s, 판) => { const a = m.자리(); if (s.단계 === '비상') return 톡(m, s, 판, a.비상); if (s.단계 === '신고') return 톡(m, s, 판, a.아래); if (!s.꾹) m.누름(s, 점(a.아래), 판); },
+    '성공@문두번째': (m, s, 판, t) => { const a = m.자리(); if (s.단계 === '비상') return 톡(m, s, 판, a.비상); if (s.단계 === '신고') { 톡(m, s, 판, a.문); return 톡(m, s, 판, a.아래); } if (t - (s.봇때 || 0) > 0.3) { s.봇때 = t; 톡(m, s, 판, a.아래); } },   // 신고한 뒤 문을 건드려도 벌하지 않고, 꾹 대신 톡톡도 된다
+    문: (m, s, 판) => 톡(m, s, 판, m.자리().문),
+    시간: (m, s, 판) => 톡(m, s, 판, m.자리().비상)
   }
 });
+// 등을 두드리던 손이 이어서 톡 해도 배의 자리를 잘못 고르지 않아야 함
+{ const m = G.목록.find(x => x.이름 === '목막힘'), s = {}; let 끝 = null; m.준비(s, {}); for (let i = 0; i < 7; i++) m.누름(s, 점(m.자리(s).등), { 아차: k => { 끝 = k; } }); ok(s.단계 === '자리' && !s.틀림 && !끝, '목막힘: 5번 넘게 두드려도 벌하지 않아야 함'); }
 
 function 한판(m, 길, 배율 = 1) {
   const 결과 = { 끝: null };
@@ -261,7 +300,7 @@ for (const [W, H] of [[360, 640], [390, 844]]) {
 }
 
 // 할 일을 다 하고 마무리 장면이 도는 동안 시간이 끝나도 성공이어야 함(패드를 다 붙였는데 시간이 끝나 아차가 되던 것)
-for (const 이름 of ['연기대피', '아파트화재', '도움요청', '자동심장충격기', '눈치우기']) {
+for (const 이름 of ['연기대피', '아파트화재', '도움요청', '자동심장충격기', '눈치우기', '횡단보도', '완강기', '목막힘', '인파밀집', '승강기']) {
   const m = G.목록.find(x => x.이름 === 이름), 길 = Object.keys(봇[이름]).find(k => k.startsWith('성공')), s = {};
   let 끝 = null; const 판 = { mg: m, s, 경우: 길.split('@')[1], 시간: 9, t: 0, 성공: () => { 끝 = 끝 || '성공'; }, 아차: k => { 끝 = 끝 || k; } };
   m.준비(s, 판);
@@ -293,10 +332,62 @@ function 검수표() {
       + (m.검수메모 ? `<tr><th class="need">확인해 주실 점</th><td colspan="3">${e(m.검수메모)}<span class="write"></span></td></tr>` : '')
       + '</tbody>';
   }).join('\n');
-  // 시작·설정·결과 화면(index.html 의 글)과 인증서 그림에 쓰는 글
-  const 쪽 = fs.readFileSync(path.join(ROOT, '게임/index.html'), 'utf8').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<head>[\s\S]*?<\/head>/g, '');
-  const 화면글 = [...new Set([...쪽.matchAll(/>([^<>]*[가-힣][^<>]*)</g)].map(x => x[1].replace(/\s+/g, ' ').trim()))];
   const 인증서글 = [...(모은글.get('인증서') || [])].filter(s => !/아주아주|1234|\d+ \/ \d+|\d{4}년/.test(s));   // 점검용 이름·점수·날짜는 뺀다
+  // 탈출해용: 화면 글은 게임/탈출.html, 게임 속 글은 탈출.js 에서 그대로 뽑는다(게임을 고치면 검수표도 따라 바뀐다). 규칙의 숫자는 탈출-규칙.js 의 난이도
+  const 글모음 = 쪽 => [...new Set([...쪽.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<head>[\s\S]*?<\/head>/g, '').replace(/<br>|<\/?b\b[^>]*>/g, ' ').matchAll(/>([^<>]*[가-힣][^<>]*)</g)].map(x => x[1].replace(/\s+/g, ' ').trim()))];
+  const 화면글 = 글모음(fs.readFileSync(path.join(ROOT, '게임/index.html'), 'utf8'));   // 시작·설정·결과 화면
+  const 탈출글 = fs.readFileSync(path.join(ROOT, '게임/js/탈출.js'), 'utf8'), 뽑 = 식 => [...new Set([...탈출글.matchAll(식)].map(x => x[1]).filter(x => /[가-힣]/.test(x)))];
+  const 탈띠 = [...뽑(/알림\('([^']+)'/g), ...[...탈출글.match(/\$\('floorMsg'\)\.textContent = (.*?\[단계\])/)[1].matchAll(/'([^']*[가-힣][^']*)'/g)].map(x => x[1])], 탈글 = 뽑(/글\('([^']+)'/g).map(x => x.replace(/ ?\+\d*$/, ''));
+  const 탈끝 = [...탈출글.matchAll(/왜: '([^']+)', 줄: \[([^\]]+)\], 출처: '([^']+)'/g)].map(x => ({ 왜: x[1], 줄: [...x[2].matchAll(/'([^']+)'/g)].map(y => y[1]), 출처: x[3] })), 난 = require('../게임/js/탈출-규칙.js').난이도;
+  if (탈끝.length !== 4 || 탈띠.length < 11 || 탈띠.some(x => /[=$(]/.test(x)) || 탈글.length < 6) throw new Error(`탈출해용 문구를 다 뽑지 못함(끝 화면 ${탈끝.length}, 안내 ${탈띠.length}, 글자 ${탈글.length}) — 탈출.js 의 꼴이 바뀌었는지 볼 것`);
+  const 탈규칙 = [
+    '5층에서 시작해 계단으로 한 층씩 내려가 1층 밖으로 나가면 성공이에요. 층마다 불이 나 있고, 아래층일수록 불이 빨리 번져요.',
+    `문을 닫으면 불길을 잠시(약 ${난.문버팀}초) 막아 줘요. 불이 가까울 때 닫으면 점수를 더 줘요.`,
+    `연기 속에 있으면 숨이 줄고, 다 떨어지면 끝나요. 몸을 낮추면 약 ${Math.round(1 / 난.낮춤덕)}배, 젖은 수건을 주우면 ${난.수건시간}초 동안 ${Math.round(1 / 난.수건덕)}배 천천히 줄어요.`,
+    `불길에 닿으면 숨이 한 번에 ${Math.round(난.불데임 * 100)}% 줄어요. 바로 끝나지는 않아요.`,
+    '연기가 없는 곳에서는 일어서서 빨리 가라고 알려요.',
+    '문 너머에 불이 있으면 「손잡이가 뜨거워용!」 「열지 말고 다른 길로 가용!」이 나오고, 그 문은 열리지 않아요.',
+    '비상벨을 누르면 계단까지 가는 길이 바닥에 켜져요(게임을 위한 장치).',
+    '엘리베이터를 타면 바로 끝나요.'
+  ];
+  const 탈물음 = [
+    '층마다 불이 났는데 아래로만 내려가요. 공식 안내는 아래로 못 가면 옥상으로, 연기가 차 있으면 문을 닫고 구조를 기다리라고 해요. 이 게임이 잘못 배우게 하지 않을까요?',
+    '연기가 없으면 일어서서 빨리 가게 해요. 괜찮을까요?',
+    '비상벨을 누르면 길이 켜지는 것은 실제와 달라요. 게임 장치로 두어도 될까요?'
+  ];
+  const 목 = a => '<ul>' + a.map(s => `<li>${e(s)}</li>`).join('') + '</ul>', 탈화면 = 글모음(fs.readFileSync(path.join(ROOT, '게임/탈출.html'), 'utf8')).filter(s => s !== '아차!');
+  const 탈개수 = 탈규칙.length + 탈띠.length + 탈글.length + 탈화면.length + 탈끝.reduce((n, c) => n + 1 + c.줄.length, 0);
+  const 탈표 = `<tbody class="game"><tr class="sec"><td colspan="4">탈출해용! · 화재 · <span>검수 전</span> <span class="must">검수 필수</span></td></tr>`
+    + 탈규칙.map((s, i) => 줄('게임 속 규칙 ' + (i + 1), e(s))).join('') + 줄('안내하는 말', 목(탈띠)) + 줄('그림 위에 뜨는 글', 목(탈글))
+    + 탈끝.map(c => 줄(c.왜.includes('무사히') ? '성공 화면' : '아차 화면', `<b>${e(c.왜)}</b><br>${c.줄.map(e).join('<br>')}<br><small>출처: ${e(c.출처)}</small>`)).join('')
+    + 줄('화면 글', 목(탈화면))
+    + `<tr><th>근거 자료</th><td colspan="3"><ul class="src">${근거.탈출.map(([이름, 글, 주소]) => `<li><b>${e(이름)}</b> “${e(글)}” <small>${e(주소)}</small></li>`).join('')}</ul></td></tr>`
+    + 탈물음.map((s, i) => `<tr><th class="need">확인해 주실 점 ${i + 1}</th><td colspan="3">${e(s)}<span class="write"></span></td></tr>`).join('') + '</tbody>';
+  // 길 터줘용: 화면 글은 게임/길터줘.html, 게임 속 글은 길터줘.js 에서 그대로 뽑는다
+  const 길글 = fs.readFileSync(path.join(ROOT, '게임/js/길터줘.js'), 'utf8'), 말들 = s => [...s.matchAll(/(['`])([^'`]*[가-힣][^'`]*)\1/g)].map(x => x[2].replace(/<br>/g, ' ').replace(/\$\{[^}]*\}/g, '2')), 길줄 = 식 => (길글.match(식) || [''])[0], 길규 = require('../게임/js/길터줘-규칙.js');
+  const 넣은말 = id => 말들(길줄(new RegExp(`(?<=\\$\\('${id}'\\)\\.(?:textContent|innerHTML) = )[^;]*`)));   // $('id').textContent = … 에 넣는 글
+  const 길띠 = [...new Set([...말들(길줄(/const 소개 = .*/)), ...[...길글.matchAll(/알림\('([^']+)'/g)].map(x => x[1])])];
+  const 길뜬글 = [...new Set([...길글.matchAll(/ 글\((.*?), (?:x, y|a, b)/g)].flatMap(x => 말들(x[1])))].map(x => x.replace(/^번 /, '2번 '));
+  const 길사실 = [...길글.matchAll(/\{ 말: '([^']+)', 출처: '([^']+)' \}/g)], 길아차 = 넣은말('endWhy').filter(x => x !== '시간'), 길별 = [넣은말('endTag')[0], ...말들(길줄(/\[\[true, .*?\]\]/))]; 길별.push(길별[2].replace('한 번도 안 눌렀어요', '눌렀어요'));
+  if (길띠.length !== 14 || 길뜬글.length !== 8 || 길사실.length !== 5 || 길아차.length !== 2 || 길별.length !== 6) throw new Error(`길 터줘용 문구를 다 뽑지 못함(안내 ${길띠.length}, 뜨는 글 ${길뜬글.length}, 꼭 기억해용 ${길사실.length}, 아차 ${길아차.length}, 별 ${길별.length}) — 길터줘.js 의 꼴이 바뀌었는지 볼 것`);
+  const 길규칙 = [
+    '불난 집으로 가는 빨간 길을 차들이 막고 있어요. 차를 누르면 앞으로 나가고, 길이 다 비면 소방차가 들어가 불을 꺼요.',
+    `앞이 막힌 차를 누르면 기회가 하나 줄고, ${길규.기회}번이면 끝나요. 시간이 다 되어도 불이 번져서 끝나요.`,
+    `소방차 전용구역(${길규.처음.전용}단계부터), 길모퉁이(${길규.처음.모퉁이}단계부터), 소화전 둘레(${길규.처음.소화전}단계부터)에 있는 차도 모두 빼야 해요.`,
+    '비워야 하는 칸은 알아보기 쉽게 줄여 그렸어요. 소화전은 둘레 한두 칸, 길모퉁이는 한 칸이라서 5m를 그대로 잰 넓이가 아니에요(차 한 대가 두 칸).'
+  ];
+  const 길물음 = [
+    '이 게임은 불이 난 뒤에 차를 빼요. 시민이 불난 곳으로 돌아가 차를 옮기려 하지 않을까요? 「평소에 비워 두자」는 말을 더 넣어야 할까요?',
+    '길모퉁이와 소화전 5m는 도로교통법 기준이에요. 게임의 배경인 아파트 단지 안에서도 똑같이 알려 주어도 될까요?',
+    '「좁은 길에서 소방차가 오면 오른쪽 가장자리로 비켜요」는 서울시 안내(편도 1차선)를 줄인 말이에요. 용인소방서가 알리는 방법과 같은가요?'
+  ];
+  const 길화면 = [...new Set([...글모음(fs.readFileSync(path.join(ROOT, '게임/길터줘.html'), 'utf8')), ...['go', 'best', 'again'].flatMap(넣은말)])].filter(s => s !== '아차!');
+  const 길개수 = 길규칙.length + 길띠.length + 길뜬글.length + 길화면.length + 길사실.length + 길아차.length + 길별.length;
+  const 길표 = `<tbody class="game"><tr class="sec"><td colspan="4">길 터줘용! · 화재(소방차 길) · <span>검수 전</span> <span class="must">검수 필수</span></td></tr>`
+    + 길규칙.map((s, i) => 줄('게임 속 규칙 ' + (i + 1), e(s))).join('') + 길사실.map((x, i) => 줄('꼭 기억해용 ' + (i + 1), `<b>${e(x[1])}</b><br><small>출처: ${e(x[2])}</small>`)).join('')
+    + 줄('안내하는 말', 목(길띠)) + 줄('그림 위에 뜨는 글', 목(길뜬글)) + 줄('아차 화면', 목(길아차)) + 줄('성공 화면(별 셋)', 목(길별)) + 줄('화면 글', 목(길화면))
+    + `<tr><th>근거 자료</th><td colspan="3"><ul class="src">${근거.길터줘.map(([이름, 글, 주소]) => `<li><b>${e(이름)}</b> “${e(글)}” <small>${e(주소)}</small></li>`).join('')}</ul></td></tr>`
+    + 길물음.map((s, i) => `<tr><th class="need">확인해 주실 점 ${i + 1}</th><td colspan="3">${e(s)}<span class="write"></span></td></tr>`).join('') + '</tbody>';
   const 오늘 = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const 틀 = fs.readFileSync(path.join(ROOT, 'tools/검수표.html'), 'utf8').match(/<style>[\s\S]*?<\/style>/)[0];
   const 쪽글 = `<!DOCTYPE html>
@@ -310,12 +401,12 @@ ${틀.replace('</style>', '  .chk { white-space: nowrap; font-size: 10pt; }\n  t
 </head>
 <body>
 <h1>「안전해용!」 게임 문구 검수표</h1>
-<p class="meta">안전정책과·용인소방서 검토용 · 게임 v${e(G.버전)} · 만든 날 ${오늘} · 미니게임 ${G.목록.length}종, 문구 ${개수}개</p>
+<p class="meta">안전정책과·용인소방서 검토용 · 게임 v${e(G.버전)} · 만든 날 ${오늘} · 미니게임 ${G.목록.length}종 문구 ${개수}개, 탈출해용 문구 ${탈개수}개, 길 터줘용 문구 ${길개수}개</p>
 <div class="how">
   <b>보는 법</b>
   <ol>
     <li>문구마다 <span class="box"></span>맞음 / <span class="box"></span>고침 에 표시하고, 오른쪽 칸에 의견(고칠 점)을 적어 주세요. 초등 3학년이 읽을 수 있는 쉬운 말인지도 봐 주세요.</li>
-    <li><span class="must">검수 필수</span> 게임(${G.목록.filter(m => m.검수필수).map(m => m.번호).join('·')}번)은 꼭 확인해 주세요. <b class="need">확인해 주실 점</b> 줄에 여쭐 것을 적었어요.</li>
+    <li><span class="must">검수 필수</span> 게임(${G.목록.filter(m => m.검수필수).map(m => m.번호).join('·')}번, 탈출해용, 길 터줘용)은 꼭 확인해 주세요. <b class="need">확인해 주실 점</b> 줄에 여쭐 것을 적었어요.</li>
     <li><b>근거 자료</b> 줄은 만든 사람이 공식 자료를 열어 대조한 것이에요(원문 구절과 주소). 전문가 검수를 대신하지 않아요.</li>
     <li>「아차」는 실패했을 때 「아차! 3초 전」 화면 왼쪽에 나오는 글, 「이렇게 해요」는 오른쪽에 출처와 함께 나오는 글이에요.</li>
     <li>「게임 속 안내 글」은 점검 프로그램이 게임을 끝까지 해 보며 화면에 나온 글을 모은 것이에요(바뀌는 숫자는 뺌).</li>
@@ -331,7 +422,23 @@ ${틀.replace('</style>', '  .chk { white-space: nowrap; font-size: 10pt; }\n  t
 ${표}
 </table>
 
-<h2 class="page">2. 시작·설정·결과 화면과 인증서의 글</h2>
+<h2 class="page">2. 긴 도전 게임 「탈출해용!」 — 규칙과 문구가 맞나요?</h2>
+<p>위에서 내려다본 건물에서 불길과 연기를 피해 5층부터 1층까지 내려가는 게임이에요. 불·연기·문이 움직이는 규칙도 안전 행동을 가르치므로 함께 봐 주세요.</p>
+<table>
+  <colgroup><col style="width:13%"><col style="width:52%"><col style="width:11%"><col style="width:24%"></colgroup>
+  <thead><tr><th>구분</th><th>규칙과 화면 문구</th><th>확인</th><th>의견(고칠 점)</th></tr></thead>
+${탈표}
+</table>
+
+<h2 class="page">3. 소방차 길 열기 게임 「길 터줘용!」 — 규칙과 문구가 맞나요?</h2>
+<p>소방차가 불난 집까지 갈 수 있게, 길을 막은 차를 차례로 빼는 퍼즐이에요. 불법 주·정차가 소방차를 막는다는 것을 몸으로 익히게 하려는 게임이에요.</p>
+<table>
+  <colgroup><col style="width:13%"><col style="width:52%"><col style="width:11%"><col style="width:24%"></colgroup>
+  <thead><tr><th>구분</th><th>규칙과 화면 문구</th><th>확인</th><th>의견(고칠 점)</th></tr></thead>
+${길표}
+</table>
+
+<h2 class="page">4. 시작·설정·결과 화면과 인증서의 글</h2>
 <table>
   <colgroup><col style="width:13%"><col style="width:52%"><col style="width:11%"><col style="width:24%"></colgroup>
   <thead><tr><th>구분</th><th>화면 문구</th><th>확인</th><th>의견(고칠 점)</th></tr></thead>
@@ -346,7 +453,7 @@ ${줄('인증서', '<ul>' + 인증서글.map(s => `<li>${e(s)}</li>`).join('') +
 </html>
 `;
   fs.writeFileSync(path.join(ROOT, 'tools/게임검수표.html'), 쪽글);
-  return `tools/게임검수표.html (문구 ${개수}개, 화면 글 ${화면글.length}개, 인증서 글 ${인증서글.length}개)`;
+  return `tools/게임검수표.html (문구 ${개수}개, 탈출해용 ${탈개수}개, 길 터줘용 ${길개수}개, 화면 글 ${화면글.length}개, 인증서 글 ${인증서글.length}개)`;
 }
 
 console.log('검수 필수: ' + G.목록.filter(m => m.검수필수).map(m => m.번호 + ' ' + m.이름).join(', '));
