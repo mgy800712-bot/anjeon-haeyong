@@ -401,7 +401,7 @@ ${틀.replace('</style>', '  .chk { white-space: nowrap; font-size: 10pt; }\n  t
 </head>
 <body>
 <h1>「안전해용!」 게임 문구 검수표</h1>
-<p class="meta">안전정책과·용인소방서 검토용 · 게임 v${e(G.버전)} · 만든 날 ${오늘} · 미니게임 ${G.목록.length}종 문구 ${개수}개, 탈출해용 문구 ${탈개수}개, 길 터줘용 문구 ${길개수}개</p>
+<p class="meta">안전정책관·용인소방서 검토용 · 게임 v${e(G.버전)} · 만든 날 ${오늘} · 미니게임 ${G.목록.length}종 문구 ${개수}개, 탈출해용 문구 ${탈개수}개, 길 터줘용 문구 ${길개수}개</p>
 <div class="how">
   <b>보는 법</b>
   <ol>
@@ -448,7 +448,7 @@ ${줄('인증서', '<ul>' + 인증서글.map(s => `<li>${e(s)}</li>`).join('') +
   </tbody>
 </table>
 
-<p class="sign">확인한 곳 <span class="box"></span>안전정책과 <span class="box"></span>용인소방서 · 확인한 날 <span class="blank"></span> · 확인한 분 <span class="blank"></span></p>
+<p class="sign">확인한 곳 <span class="box"></span>안전정책관 <span class="box"></span>용인소방서 · 확인한 날 <span class="blank"></span> · 확인한 분 <span class="blank"></span></p>
 </body>
 </html>
 `;
